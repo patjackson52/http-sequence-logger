@@ -61,10 +61,10 @@ class RollingJournalTest {
                 val second=RollingJournal(root);second.append(line(2));second.flush().get(3,TimeUnit.SECONDS);second.close()
                 val missing=first.file;val retained=second.file.readBytes()
                 val state=java.io.File(root,"journal-budget.json");val original=state.readBytes()
-                if(removeDirectory) assertTrue(missing.parentFile.deleteRecursively()) else assertTrue(missing.delete())
+                if(removeDirectory) assertTrue(requireNotNull(missing.parentFile).deleteRecursively()) else assertTrue(missing.delete())
                 val remaining=java.io.File(root,"journals").list().orEmpty().sorted()
                 try { RollingJournal(root);fail("Missing retained generation was silently discarded") }
-                catch(e:java.io.IOException) { assertTrue(e.message!!.contains(missing.parentFile.name));assertTrue(e.message!!.contains("export remaining captures")) }
+                catch(e:java.io.IOException) { assertTrue(e.message!!.contains(requireNotNull(missing.parentFile).name));assertTrue(e.message!!.contains("export remaining captures")) }
                 try { InstallationJournalBudget(root,JournalLimits()).seal(second.file);fail("Seal masked missing history") }
                 catch(_:java.io.IOException) { }
                 assertArrayEquals(original,state.readBytes());assertArrayEquals(retained,second.file.readBytes())
@@ -102,7 +102,7 @@ class RollingJournalTest {
             assertFalse(java.io.File(root,"journal-budget.json").exists())
             val journal=RollingJournal(root);journal.close()
             assertEquals(1,journal.files.size);assertTrue(journal.file.isFile);assertEquals(0,journal.file.length())
-            assertEquals(0,JSONObject(java.io.File(root,"journal-budget.json").readText()).getJSONObject("reservations").getLong(journal.file.parentFile.name))
+            assertEquals(0,JSONObject(java.io.File(root,"journal-budget.json").readText()).getJSONObject("reservations").getLong(requireNotNull(journal.file.parentFile).name))
         } finally { root.deleteRecursively() }
     }
     @Test fun missingHistoryDuringCloseStillReleasesCurrentAndHistoricalWriterLeases() {
@@ -126,9 +126,9 @@ class RollingJournalTest {
             val retainedHistory=requireNotNull(held);val missing=history.first { it!=retainedHistory }
             val state=java.io.File(root,"journal-budget.json");val original=state.readBytes()
             val historyBytes=retainedHistory.readBytes();val currentBytes=journal.file.readBytes()
-            assertTrue(missing.parentFile.deleteRecursively())
+            assertTrue(requireNotNull(missing.parentFile).deleteRecursively())
             try { journal.close();fail("Close ignored missing retained history") }
-            catch(e:java.util.concurrent.ExecutionException) { assertTrue(e.cause!!.message!!.contains(missing.parentFile.name)) }
+            catch(e:java.util.concurrent.ExecutionException) { assertTrue(e.cause!!.message!!.contains(requireNotNull(missing.parentFile).name)) }
             assertTrue("Current writer lease leaked",leaseAvailable(journal.file))
             assertTrue("Historical writer lease leaked",leaseAvailable(retainedHistory))
             assertArrayEquals(original,state.readBytes());assertArrayEquals(historyBytes,retainedHistory.readBytes());assertArrayEquals(currentBytes,journal.file.readBytes())

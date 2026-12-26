@@ -1,11 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { validateCapture } from './shared/validate.mjs';
 
 export { validateCapture } from './shared/validate.mjs';
 
-const HELP = `Validate canonical schema-1.2 capture files
+const HELP = `Validate canonical schema-1.3 capture files
 Usage: node validate.mjs capture.ndjson [more-captures.ndjson ...]
        node validate.mjs --help
 
@@ -21,7 +19,7 @@ Validation does not establish capture completeness or remove secrets.
 Guide: docs/integration/SPECS.md; comparison CLI: sequence-diff/README.md
 `;
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const paths = process.argv.slice(2);
   if (paths.length === 1 && paths[0] === '--help') {
     process.stdout.write(HELP);
@@ -30,7 +28,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exitCode = 2;
   } else for (const path of paths) {
     try {
-      const result = validateCapture(readFileSync(path, 'utf8'));
+      const result = validateCapture(new TextDecoder('utf-8', { fatal: true }).decode(readFileSync(path)));
       process.stdout.write(`${path}: ${result.valid ? 'VALID' : 'INVALID'} ${JSON.stringify(result.summary)}\n`);
       for (const message of result.warnings) process.stdout.write(`  warning: ${message}\n`);
       for (const message of result.errors) process.stderr.write(`  error: ${message}\n`);

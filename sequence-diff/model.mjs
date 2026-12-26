@@ -2,7 +2,7 @@ import validateDocument from './generated/sequence-validator.mjs';
 import validateEvent from './generated/event-validator.mjs';
 import { parseCapture, validateEvents } from './generated/capture-validation.mjs';
 
-export const LIMITS = Object.freeze({ events: 20000, nodes: 5000, orderComparisons: 1000000, changes: 20000 });
+export const LIMITS = Object.freeze({ events: 20000, nodes: 5000, orderComparisons: 1000000, candidateReferences: 200000, changes: 20000 });
 export const stable = value => JSON.stringify(canonical(value));
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
@@ -73,7 +73,8 @@ export function modelOf(document) {
     recording.parent = null; recording.recording = recording;
     nodes.set(recording.id, recording);
     const spans = new Map();
-    for (const e of recording.events.filter(e => e.context)) {
+    // Context on a plain log links it to a trace. It does not start a span.
+    for (const e of recording.events.filter(e => e.context && e.event_type !== 'log.message')) {
       const key = spanKey(e);
       if (!spans.has(key)) spans.set(key, []);
       spans.get(key).push(e);

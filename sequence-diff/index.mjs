@@ -33,8 +33,8 @@ function profileOf(options) {
 /** Pure, deterministic comparison. Does not mutate inputs or read network/files. */
 export function diffSequences(primary, secondary, options = {}) {
   const profile = profileOf(options), a = modelOf(primary), b = modelOf(secondary);
-  const pairs = [], orders = [], pairedA = new Map(), pairedB = new Map(), usedOverrides = new Set();
-  const budget = { count: 0, orders: 0 };
+  const pairs = [], orders = [], pairedA = new Map(), usedOverrides = new Set();
+  const budget = { count: 0, orders: 0, candidates: 0 };
   const sameSession = stable(primary.session) === stable(secondary.session);
   const overrides = [...profile.recording_matches, ...profile.matches];
   for (const match of overrides) {
@@ -43,6 +43,9 @@ export function diffSequences(primary, secondary, options = {}) {
     if (profile.recording_matches.includes(match) !== (x.kind === 'recording')) throw new SequenceDiffError('Use recording_matches only for recording nodes.');
   }
   function add(x, y, parent, basis, candidates = [], unresolved = false) {
+    // Repeated identical siblings can otherwise emit a quadratic candidate list.
+    budget.candidates += candidates.length;
+    if (budget.candidates > LIMITS.candidateReferences) throw new SequenceDiffError('Comparison exceeds the ambiguous candidate reference limit.');
     const presence = x && y ? 'both' : unresolved ? 'unresolved' : x ? 'primary_only' : 'secondary_only';
     const fields = x && y ? compareFields(x, y, profile, budget) : { changes: [], uncertainties: [], ignored_paths: [] };
     if (unresolved) fields.uncertainties.push({ path: '', reason: basis === 'ambiguous' ? 'ambiguous_correspondence' : 'counterpart_not_established' });
@@ -55,7 +58,6 @@ export function diffSequences(primary, secondary, options = {}) {
     };
     pairs.push(pair);
     if (x) pairedA.set(x.id, pair);
-    if (y) pairedB.set(y.id, pair);
     return pair;
   }
   function group(left, right, parent = null) {
@@ -150,7 +152,7 @@ export function diffSequences(primary, secondary, options = {}) {
       secondary: { session: structuredClone(secondary.session), event_count: secondary.events.length, recording_count: b.recordings.length } },
     profile,
     scope: { included: ['parent_scoped_structure', 'sibling_order', 'request_response_fields', 'body_capture', 'outcomes', 'informational_responses', 'trailers', 'producer_metadata', ...(profile.compare_timing ? ['completed_duration_ns'] : [])],
-      excluded: ['event_identity', 'wall_timestamps', 'monotonic_origins', 'native_metrics', 'handler_arguments_and_return_values', 'extensions', ...(!profile.compare_timing ? ['completed_duration_ns'] : [])] },
+      excluded: ['event_identity', 'wall_timestamps', 'monotonic_origins', 'native_metrics', 'log_messages', 'handler_arguments_and_return_values', 'extensions', ...(!profile.compare_timing ? ['completed_duration_ns'] : [])] },
     result: summary.changed_pairs || orders.length ? 'different' : summary.uncertain_pairs || diagnostics.length ? 'inconclusive' : 'equal',
     summary, pairs, order_changes: orders, diagnostics
   };

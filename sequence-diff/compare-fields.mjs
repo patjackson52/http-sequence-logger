@@ -81,23 +81,28 @@ export function compareFields(primary, secondary, profile, budget) {
     if (node.missingParent) uncertain('', side + '_missing_parent');
     if (node.end?.data.outcome === 'unknown') uncertain('/result', side + '_observation_stopped');
     if (node.kind !== 'http') continue;
-    for (const dir of ['request', 'response']) {
-      if (!data[dir]) {
-        if (!(dir === 'response' && node.end && node.end.data.status_code === null)) uncertain('/' + dir, side + '_missing_' + dir);
-      } else {
-        if (data[dir].url_redacted) uncertain('/' + dir + '/url', side + '_redacted_url', true);
-        if (data[dir].url_redacted && dir === 'request') blocked.add('/request/query');
-        if (data[dir].request_target?.redacted) uncertain('/' + dir + '/request_target/value', side + '_redacted_target', true);
-        const headers = data[dir].headers;
-        if (headers.availability !== 'captured') uncertain('/' + dir + '/headers', side + '_' + headers.availability + '_headers');
-        headers.entries = headers.entries.filter(entry => {
-          if (!profile.ignore_headers.includes(entry.name.toLowerCase())) return true;
-          ignored.add('/' + dir + '/headers/entries'); return false;
-        });
-        headers.entries.forEach((entry, index) => {
-          if (entry.redacted) uncertain('/' + dir + '/headers/entries/' + index + '/value', side + '_redacted_header', true);
-        });
+    function inspectHeaders(message, path) {
+      if (message.url_redacted) {
+        uncertain(path + '/url', side + '_redacted_url', true);
+        if (path === '/request') blocked.add('/request/query');
       }
+      if (message.request_target?.redacted) uncertain(path + '/request_target/value', side + '_redacted_target', true);
+      const headers = message.headers, entriesPath = path + '/headers/entries';
+      if (headers.availability !== 'captured') uncertain(path + '/headers', side + '_' + headers.availability + '_headers');
+      headers.entries = headers.entries.filter(entry => {
+        if (!profile.ignore_headers.includes(entry.name.toLowerCase())) return true;
+        ignored.add(entriesPath);
+        return false;
+      });
+      headers.entries.forEach((entry, index) => {
+        if (entry.redacted) uncertain(entriesPath + '/' + index + '/value', side + '_redacted_header', true);
+      });
+    }
+    data.informational.forEach((message, index) => inspectHeaders(message, '/informational/' + index));
+    data.trailers.forEach((message, index) => inspectHeaders(message, '/trailers/' + index));
+    for (const dir of ['request', 'response']) {
+      if (data[dir]) inspectHeaders(data[dir], '/' + dir);
+      else if (!(dir === 'response' && node.end && node.end.data.status_code === null)) uncertain('/' + dir, side + '_missing_' + dir);
       const path = '/' + dir + '_body', body = data[dir + '_body'];
       if (!body) { uncertain(path, side + '_missing_body', true); continue; }
       if (body.availability === 'unavailable') uncertain(path + '/content', side + '_unavailable_body', true);

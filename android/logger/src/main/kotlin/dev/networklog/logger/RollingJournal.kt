@@ -10,6 +10,9 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
+private val File.journalId: String
+    get() = checkNotNull(parentFile) { "Capture file must be inside a journal directory" }.name
+
 /** Canonical installation limits. Generations reserve their capacity before opening; seal releases unused reservation. */
 data class JournalLimits(val generationBytes:Long=16L*1024*1024,val installationBytes:Long=256L*1024*1024,
     val maximumGenerations:Int=128,val queueBytes:Long=2L*1024*1024) {
@@ -76,7 +79,8 @@ internal class InstallationJournalBudget(private val root:File,private val limit
     fun seal(file:File)=locked {
         val state=File(root,"journal-budget.json");val reservations=readReservations(state)
         validateInventory(reservations)
-        reservations.put(file.parentFile.name,file.length());FileHttpEventSink.atomic(state,obj("version" to 2,"reservations" to reservations).toString())
+        reservations.put(file.journalId, file.length())
+        FileHttpEventSink.atomic(state,obj("version" to 2,"reservations" to reservations).toString())
     }
 
 }
@@ -91,7 +95,7 @@ internal class RollingJournal(root:File,private val journalLimits:JournalLimits=
     private var route:TransferConnection?=null
     private var current=makeGeneration()
     @Volatile var file:File=current.file;private set
-    val registrationJournalID:String get()=allFiles.get().last().parentFile.name
+    val registrationJournalID:String get()=allFiles.get().last().journalId
     val files:List<File> get()=allFiles.get().toList()
     private var pending=0L
     @Volatile private var closed=false

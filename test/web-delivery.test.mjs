@@ -11,7 +11,7 @@ import {createNetworkLogRelay} from '../web-sdk/dev-relay.mjs';
 const line=id=>JSON.stringify({event_id:id})+'\n';
 const json=body=>new Response(JSON.stringify(body));
 const registration={version:2,collector_id:'collector',source_id:'source',handle:'handle'};
-function upstream(calls=[]){return async(url,options)=>{calls.push([url,options]);if(url.endsWith('/register'))return json(registration);if(url.endsWith('/presence'))return json({version:2});return json({...registration,acknowledged_event_ids:options.body.trim().split('\n').map(s=>JSON.parse(s).event_id)});};}
+function upstream(calls=[]){return async(url,options)=>{calls.push([url,options]);if(url.endsWith('/register'))return json(registration);if(url.endsWith('/presence'))return json({version:2});const ids=options.body.trim().split('\n').map(s=>JSON.parse(s).event_id);return json({...registration,accepted:ids.length,duplicates:0,cursor:ids.length,acknowledged_event_ids:ids});};}
 async function waitFor(predicate){for(let i=0;i<100;i++){if(await predicate())return;await new Promise(r=>setTimeout(r,5));}throw new Error('Condition did not occur');}
 test('memory admission is bounded and canonical',async()=>{const journal=new MemoryJournal({maxEvents:1});assert.equal(journal.append(line('a')),true);assert.equal(journal.append(line('b')),false);assert.equal(journal.exportNDJSON(),line('a'));assert.equal(journal.stats.dropped,1);assert.throws(()=>journal.append('{}\n{}\n'),/complete/);});
 test('metadata-first open does not hydrate history; keyset read, identity and cursor survive reopen',async()=>{
@@ -38,3 +38,66 @@ test('relay forbids remote HTTP and unauthenticated HTTPS configuration',()=>{as
 test('browser environments share origin identity across app databases while journals/installations remain distinct',async()=>{const indexedDB=new IDBFactory();const a=await IndexedDBJournal.open({indexedDB,databaseName:'app-a',journalId:'a'}),b=await IndexedDBJournal.open({indexedDB,databaseName:'app-b',journalId:'b'});assert.equal(a.identity.environment_id,b.identity.environment_id);assert.notEqual(a.identity.installation_id,b.identity.installation_id);await a.close();await b.close();});
 
 test('oversized memory events fail delivery visibly instead of appearing drained',async()=>{const journal=new MemoryJournal();journal.append(JSON.stringify({event_id:'large',data:'x'.repeat(1024*1024)})+'\n');await assert.rejects(uploadJournal(journal,{origin:'https://app.test',fetchImpl:upstream()}),/batch byte limit/);assert.equal(journal.getDeliveryCursor('collector','source'),0);});
+
+test('memory journal accounts for bytes before notifying a reentrant subscriber', () => {
+  const entry = line('first');
+  const journal = new MemoryJournal({ maxBytes: Buffer.byteLength(entry) });
+  let nested;
+  const unsubscribe = journal.subscribe(() => {
+    unsubscribe();
+    nested = journal.append(line('x'));
+  });
+  assert.equal(journal.append(entry), true);
+  assert.equal(nested, false);
+  assert.equal(journal.stats.bytes, Buffer.byteLength(entry));
+  assert.equal(journal.stats.dropped, 1);
+});
+
+test('both journals bound delivery cursors and keep collector/source pairs distinct', async t => {
+  const db = await IndexedDBJournal.open({ indexedDB: new IDBFactory(), journalId: 'pairs' });
+  t.after(() => db.close());
+  for (const journal of [new MemoryJournal(), db]) {
+    journal.append(line('first'));
+    await journal.acknowledge('a:b', 'c', 1);
+    await journal.acknowledge('a:b', 'c', 0);
+    assert.equal(journal.getDeliveryCursor('a:b', 'c'), 1);
+    assert.equal(journal.getDeliveryCursor('a', 'b:c'), 0);
+    await assert.rejects(journal.acknowledge('a:b', 'c', 2), /cursor/);
+  }
+});
+
+test('aborting foreground delivery stops registration, retries and append wakeups', async t => {
+  const journal = new MemoryJournal(), calls = [];
+  const control = new AbortController();
+  const options = { origin: 'https://app.test', signal: control.signal, fetchImpl: upstream(calls) };
+  const sender = startJournalDelivery(journal, options);
+  t.after(sender.stop);
+  await waitFor(() => calls.length === 2);
+  control.abort();
+  assert.equal(calls[1][1].signal.aborted, true);
+  const cancelled = startJournalDelivery(journal, options);
+  t.after(cancelled.stop);
+  journal.append(line('after-abort'));
+  await sender.wake();
+  await cancelled.wake();
+  assert.equal(calls.length, 2);
+});
+
+test('journal only advances after the collector acknowledges the complete submitted batch', async () => {
+  const journal = new MemoryJournal();
+  for (const id of ['a', 'b', 'a']) journal.append(line(id));
+  const ack = { ...registration, accepted: 2, duplicates: 1, cursor: 2, acknowledged_event_ids: ['a', 'a', 'b'] };
+  const upload = changes => uploadJournal(journal, {
+    origin: 'https://app.test',
+    fetchImpl: async url => json(url.endsWith('/register') ? registration : { ...ack, ...changes }),
+  });
+  for (const changes of [
+    { accepted: 0 }, { duplicates: -1 }, { cursor: null },
+    { acknowledged_event_ids: ['a', 'b'] }, { acknowledged_event_ids: ['a', 'b', 'b'] },
+  ]) {
+    await assert.rejects(upload(changes), /acknowledgment/);
+    assert.equal(journal.getDeliveryCursor('collector', 'source'), 0);
+  }
+  await upload({});
+  assert.equal(journal.getDeliveryCursor('collector', 'source'), 3);
+});

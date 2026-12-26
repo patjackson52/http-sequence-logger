@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -41,4 +41,33 @@ test('capture validation retains success, missing-input and unreadable-file exit
   assert.equal(result.status, 0, result.stderr); assert.match(result.stdout, /VALID/);
   result = run([fileURLToPath(new URL('../examples/does-not-exist.ndjson', import.meta.url))]);
   assert.equal(result.status, 1); assert.equal(result.stdout, ''); assert.match(result.stderr, /ENOENT/);
+});
+
+test('the diff bin runs through an npm-style symlink', { skip: process.platform === 'win32' }, t => {
+  const directory = mkdtempSync(join(tmpdir(), 'sequence-diff-bin-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const bin = join(directory, 'sequence-diff');
+  symlinkSync(new URL('../sequence-diff/cli.mjs', import.meta.url), bin);
+  const result = spawnSync(process.execPath, [bin, '--help'], { encoding: 'utf8', timeout: 10000 });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Usage/);
+});
+
+test('validation and normalization reject malformed UTF-8 within JSON strings', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'sequence-diff-encoding-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(directory, 'invalid.ndjson');
+  const bytes = readFileSync(new URL('../examples/success.ndjson', import.meta.url));
+  const offset = bytes.indexOf('event-1');
+  assert.notEqual(offset, -1);
+  bytes[offset] = 0xff;
+  writeFileSync(path, bytes);
+  for (const [entry, args, status] of [['validate.mjs', [], 1], ['sequence-diff/cli.mjs', ['normalize'], 2]]) {
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL('../' + entry, import.meta.url)), ...args, path], {
+      encoding: 'utf8', timeout: 10000,
+    });
+    assert.equal(result.status, status, entry);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /utf-8/i);
+  }
 });

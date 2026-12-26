@@ -56,6 +56,23 @@ async function request(fetchImpl, url, options, timeoutMs, signal) {
   } finally { clearTimeout(timer); }
 }
 
+function validAcknowledgment(ack, config, ids) {
+  if (ack?.version !== 2 || ack.collector_id !== config.collector_id || ack.source_id !== config.source_id) return false;
+  const counts = [ack.accepted, ack.duplicates, ack.cursor];
+  if (counts.some(n => !Number.isSafeInteger(n) || n < 0) || ack.accepted + ack.duplicates !== ids.length) return false;
+  const received = ack.acknowledged_event_ids;
+  if (!Array.isArray(received) || received.length !== ids.length) return false;
+  // Check multiplicity as well as membership, without relying on response order.
+  const outstanding = new Map();
+  for (const id of ids) outstanding.set(id, (outstanding.get(id) || 0) + 1);
+  for (const id of received) {
+    const count = outstanding.get(id);
+    if (!count) return false;
+    outstanding.set(id, count - 1);
+  }
+  return true;
+}
+
 /** Source registration precedes capture, so zero-event pages appear in the viewer. */
 export async function uploadJournal(journal, { basePath = "/__network_log", fetchImpl = globalThis.fetch, origin = globalThis.location?.origin, timeoutMs = 10_000, appId = "web-app", environmentName = "Browser", collectorId, signal } = {}) {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || typeof fetchImpl !== "function") throw new TypeError("Invalid transfer options");
@@ -69,11 +86,12 @@ export async function uploadJournal(journal, { basePath = "/__network_log", fetc
   for (;;) {
     signal?.throwIfAborted();
     const page = await journal.readPage(after);
+    signal?.throwIfAborted();
     if (!page.lines.length) break;
     const ids = page.lines.map(line => { const event = JSON.parse(line); if (typeof event.event_id !== "string" || !event.event_id) throw new Error("Journal requires stable event IDs"); return event.event_id; });
     const ack = await request(fetchImpl, base + "/events", {method: "POST", headers: {"Content-Type": "application/x-ndjson", "X-Network-Log-Handle": config.handle}, body: page.lines.join("")}, timeoutMs, signal);
     signal?.throwIfAborted();
-    if (ack.version !== 2 || ack.collector_id !== config.collector_id || ack.source_id !== config.source_id || !Array.isArray(ack.acknowledged_event_ids) || ids.some(id => !ack.acknowledged_event_ids.includes(id))) throw new Error("Collector acknowledgment identity is invalid or incomplete");
+    if (!validAcknowledgment(ack, config, ids)) throw new Error("Collector acknowledgment identity or counts are invalid or incomplete");
     await journal.acknowledge(config.collector_id, config.source_id, page.next);
     after = page.next; events += ids.length; batches++;
   }
@@ -85,7 +103,10 @@ export async function uploadJournal(journal, { basePath = "/__network_log", fetc
 export function startJournalDelivery(journal, options = {}) {
   let stopped = false, running = false, dirty = true, timer, retryDelay = 1000, collectorId = options.collectorId;
   const controller = new AbortController();
-  const status = options.onStatus || (() => {});
+  const status = value => {
+    // Observer failures cannot turn a successful delivery into a retry.
+    try { options.onStatus?.(value); } catch {}
+  };
   async function drain() {
     if (stopped || running) { dirty = true; return; }
     running = true; clearTimeout(timer);
@@ -100,6 +121,18 @@ export function startJournalDelivery(journal, options = {}) {
     finally { running = false; if (!stopped) timer = setTimeout(drain, retryDelay); }
   }
   const unsubscribe = journal.subscribe(() => { dirty = true; queueMicrotask(drain); });
-  queueMicrotask(drain);
-  return { wake: drain, stop() { stopped = true; controller.abort(); clearTimeout(timer); unsubscribe(); } };
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    options.signal?.removeEventListener("abort", stop);
+    controller.abort();
+    clearTimeout(timer);
+    unsubscribe();
+  }
+  if (options.signal?.aborted) stop();
+  else {
+    options.signal?.addEventListener("abort", stop, { once: true });
+    queueMicrotask(drain);
+  }
+  return { wake: drain, stop };
 }

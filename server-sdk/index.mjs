@@ -66,12 +66,18 @@ export function createServerLogger({ service, environment = 'local', sessionName
           throw error;
         }
         if (started !== null) {
-          write('http.response.headers', () => {
+          // Fetch can resolve with an opaque or synthetic response whose status is 0.
+          // An unavailable status is not an HTTP response code.
+          const status = capture(() => {
+            const code = response.status;
+            return Number.isInteger(code) && (code === 101 || code >= 200 && code <= 599) ? code : null;
+          });
+          if (status !== null) write('http.response.headers', () => {
             const responseURL = response.url ? cleanURL(response.url, policy) : null;
-            return { phase: 'final', response: { status_code: response.status, status_text: response.statusText || null, url: responseURL?.value || null, url_redacted: responseURL?.redacted || false, headers: cleanHeaders(response.headers, policy) } };
+            return { phase: 'final', response: { status_code: status, status_text: response.statusText || null, url: responseURL?.value || null, url_redacted: responseURL?.redacted || false, headers: cleanHeaders(response.headers, policy) } };
           }, child);
           write('http.body.captured', { direction: 'response', body: missingBody('server_body_not_observed') }, child);
-          write('http.ended', now => ({ outcome: 'unknown', application_outcome: 'unknown', status_code: response.status, duration_ns: String(now - started), end_reason: 'observation_stopped', error: null }), child);
+          write('http.ended', now => ({ outcome: 'unknown', application_outcome: 'unknown', status_code: status, duration_ns: String(now - started), end_reason: 'observation_stopped', error: null }), child);
         }
         return response;
       },

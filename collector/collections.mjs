@@ -47,9 +47,10 @@ export class CollectionManager {
           const credentials = await this.enrollment(adapter); let cursor, records = 0, bytes = 0; const retained = [];
           for (let page = 0; page < 20; page++) {
             job.abort.signal.throwIfAborted();
-            const result = await withAbort(adapter.query({ trace_ids: job.trace_ids, time_window: job.time_window, cursor, max_records: Math.min(500, 5000 - records), max_bytes: Math.min(1024 * 1024, 8 * 1024 * 1024 - bytes), signal: job.abort.signal }), job.abort.signal);
+            const maxRecords = Math.min(500, 5000 - records);
+            const result = await withAbort(adapter.query({ trace_ids: job.trace_ids, time_window: job.time_window, cursor, max_records: maxRecords, max_bytes: Math.min(1024 * 1024, 8 * 1024 * 1024 - bytes), signal: job.abort.signal }), job.abort.signal);
             job.abort.signal.throwIfAborted();
-            if (!Array.isArray(result.records) || result.records.length > 500) throw new Error('Adapter exceeded record limit');
+            if (!Array.isArray(result.records) || result.records.length > maxRecords) throw new Error('Adapter exceeded record limit');
             records += result.records.length; bytes += Buffer.byteLength(JSON.stringify(result.records));
             if (bytes > 8 * 1024 * 1024) throw new Error('Adapter exceeded byte limit');
             retained.push(...result.records);

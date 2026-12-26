@@ -1,3 +1,4 @@
+import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import validateEvent from '../shared/event-validator.mjs';
@@ -37,7 +38,7 @@ export function createLocalFileAdapter({ id, path, metadata, parser = canonicalP
   if (!id || !path || !metadata) throw new TypeError('Local adapter id, path and metadata required');
   return { id, kind: 'local-file', metadata, parser,
     async query({ signal, cursor, max_records, max_bytes }) {
-      const fd = await open(path, 'r');
+      const fd = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
       try {
         const info = await fd.stat(); if (!info.isFile()) throw new Error('Source is not a regular file');
         const prior = cursor ? JSON.parse(cursor) : null;
@@ -70,7 +71,7 @@ export function createCloudflareAdapter({ id, endpoint, token, metadata, parser 
       if (!response.ok) throw new Error(`Retained log endpoint returned ${response.status}`);
       const reader = response.body.getReader(); let length = 0; const parts = [];
       try { for (;;) { const { value, done } = await reader.read(); if (done) break; length += value.byteLength; if (length > max_bytes) throw new Error('Retained log response exceeds byte limit'); parts.push(value); } } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
-      const result = JSON.parse(Buffer.concat(parts).toString('utf8'));
+      const result = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(parts)));
       if (!Array.isArray(result.records)) throw new Error('Retained endpoint requires records array');
       return { ...result, records: result.records.slice(0, max_records).map(value => ({ value, reference: `${id}:${hash(JSON.stringify(value))}` })), truncated: Boolean(result.truncated || result.records.length > max_records) };
     },

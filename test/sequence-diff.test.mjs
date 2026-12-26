@@ -293,3 +293,55 @@ test('generated copies stay synchronized with authoritative capture validators',
     assert.equal(generated.slice(generated.indexOf('\n') + 1), canonical);
   }
 });
+
+test('informational responses and trailers respect redaction, partial capture and header exclusions', () => {
+  const a = make();
+  const response = a.events.find(e => e.event_type === 'http.response.headers');
+  const hints = clone(response);
+  hints.event_id += '-hints';
+  hints.data.phase = 'informational';
+  hints.data.response.status_code = 103;
+  const headers = hints.data.response.headers;
+  headers.entries = [{ name: 'X-Trace', value: '[private]', redacted: true }];
+  a.events.splice(a.events.indexOf(response), 0, hints);
+  const trailers = { ...response, event_type: 'http.trailers', event_id: response.event_id + '-trailers',
+    data: { direction: 'response', headers: clone(headers) } };
+  a.events.splice(a.events.findIndex(e => e.event_type === 'http.ended'), 0, trailers);
+  renumber(a);
+  const b = clone(a);
+  b.events.find(e => e.data.phase === 'informational').data.response.headers.entries[0].value = '[masked]';
+  b.events.find(e => e.event_type === 'http.trailers').data.headers.entries[0].value = '[masked]';
+  const diff = diffSequences(a, b);
+  assert.equal(diff.result, 'inconclusive');
+  const paths = ['/informational/0/headers/entries', '/trailers/0/headers/entries'];
+  for (const path of paths) assert.ok(httpPairs(diff)[0].uncertainties.some(u => u.path === path + '/0/value'));
+  const ignored = diffSequences(a, b, { ignore_headers: ['x-TRACE'] });
+  assert.equal(ignored.result, 'equal');
+  assert.deepEqual(httpPairs(ignored)[0].ignored_paths, paths);
+  headers.availability = 'partial';
+  headers.reason = 'limited';
+  headers.entries = [];
+  const partial = diffSequences(a, a, { ignore_headers: ['x-trace'] });
+  assert.equal(partial.result, 'inconclusive');
+  assert.ok(httpPairs(partial)[0].uncertainties.some(u => u.path === '/informational/0/headers'));
+});
+
+test('a contextual log message does not invent an unfinished operation', () => {
+  const a = make();
+  const message = clone(a.events.find(e => e.event_type === 'operation.started'));
+  message.event_type = 'log.message';
+  message.event_id += '-message';
+  message.context.span_id = 'f'.repeat(16);
+  message.data = { message: 'Only a trace reference', level: 'info' };
+  a.events.splice(-1, 0, message);
+  renumber(a);
+  const diff = diffSequences(a, make());
+  assert.equal(diff.result, 'equal');
+  assert.ok(diff.scope.excluded.includes('log_messages'));
+  assert.deepEqual(diff.pairs.map(p => p.primary.kind), ['recording', 'operation', 'http']);
+});
+
+test('repeated ambiguous calls fail explicitly before candidate output grows quadratically', () => {
+  const paths = Array(320).fill('/ambiguous');
+  assert.throws(() => diffSequences(make(paths), make(paths, 'b')), /candidate reference limit/);
+});

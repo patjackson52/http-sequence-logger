@@ -17,7 +17,9 @@ export class MemoryJournal {
   readonly stats: JournalStats;
 }
 export class IndexedDBJournal extends MemoryJournal {
+  private constructor();
   static open(options: JournalOptions & { databaseName?: string; journalId: string; indexedDB?: IDBFactory; openTimeoutMs?: number; leaseMs?:number; now?:()=>number; locks?:LockManager|null }): Promise<IndexedDBJournal>;
+  exportNDJSON(): Promise<string>;
   exportPendingNDJSON(): string;
   close(): Promise<void>;
   readonly stats: JournalStats & { persistedEvents: number; pending: number; closed: boolean };

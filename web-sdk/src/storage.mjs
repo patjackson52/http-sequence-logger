@@ -20,6 +20,16 @@ function canonicalLine(value) {
   return text + "\n";
 }
 
+// Preserve persisted v2 UUID keys while keeping arbitrary ID pairs distinct.
+function deliveryKey(collectorId, sourceId) {
+  return collectorId.includes(":") || sourceId.includes(":")
+    ? ":" + JSON.stringify([collectorId, sourceId]) : collectorId + ":" + sourceId;
+}
+
+function checkCursor(cursor, events) {
+  if (!Number.isSafeInteger(cursor) || cursor < 0 || cursor > events) throw new Error("Invalid delivery cursor");
+}
+
 /** Stores already-sanitized events. This class does not redact raw input. */
 export class MemoryJournal {
   constructor(options = {}) {
@@ -45,8 +55,8 @@ export class MemoryJournal {
       return false;
     }
     this._lines.push(line);
-    for (const listener of this._listeners) { try { listener(); } catch {} }
     this._bytes += bytes;
+    for (const listener of this._listeners) { try { listener(); } catch {} }
     return true;
   }
 
@@ -55,8 +65,12 @@ export class MemoryJournal {
   async flush() {}
   subscribe(listener) { this._listeners.add(listener); return () => this._listeners.delete(listener); }
   async readPage(after = 0, {maxEvents = 500, maxBytes = 1024 * 1024} = {}) { const lines = []; let bytes = 0; for (const line of this._lines.slice(after, after + maxEvents)) { const size = encoder.encode(line).byteLength; if (size > maxBytes) throw new Error("Journal event exceeds batch byte limit"); if (bytes + size > maxBytes) break; lines.push(line); bytes += size; } return {lines, next: after + lines.length}; }
-  getDeliveryCursor(collectorId, sourceId) { return this._deliveries.get(collectorId + ":" + sourceId) || 0; }
-  async acknowledge(collectorId, sourceId, cursor) { this._deliveries.set(collectorId + ":" + sourceId, cursor); }
+  getDeliveryCursor(collectorId, sourceId) { return this._deliveries.get(deliveryKey(collectorId, sourceId)) || 0; }
+  async acknowledge(collectorId, sourceId, cursor) {
+    checkCursor(cursor, this._lines.length);
+    const key = deliveryKey(collectorId, sourceId);
+    this._deliveries.set(key, Math.max(this._deliveries.get(key) || 0, cursor));
+  }
   get stats() {
     return { bytes: this._bytes, events: this._lines.length, dropped: this._dropped, error: this._error };
   }
@@ -92,7 +106,7 @@ function openDatabase(factory, name, timeoutMs) {
 /** Metadata-first persistent journal. Every mutation checks a transactional owner epoch. */
 export class IndexedDBJournal extends MemoryJournal {
   static async open({ databaseName = "http-sequence-logger-v2", journalId, indexedDB = globalThis.indexedDB, openTimeoutMs = 5000, leaseMs = 15000, now = Date.now, locks = globalThis.navigator?.locks, ...options } = {}) {
-    if (typeof journalId !== "string" || !journalId || journalId.startsWith("@") || journalId.length > 256) throw new TypeError("A journalId of 1–512 characters is required");
+    if (typeof journalId !== "string" || !journalId || journalId.startsWith("@") || journalId.length > 256) throw new TypeError("A journalId of 1–256 characters without a leading @ is required");
     if (typeof databaseName !== "string" || !databaseName || databaseName.length > 256) throw new TypeError("Invalid databaseName");
     if (!Number.isSafeInteger(openTimeoutMs) || openTimeoutMs < 1 || !Number.isSafeInteger(leaseMs) || leaseMs < 100) throw new TypeError("Invalid journal timeout");
     if (!indexedDB) throw new Error("IndexedDB is unavailable; use a memory journal and export");
@@ -197,12 +211,12 @@ export class IndexedDBJournal extends MemoryJournal {
   exportPendingNDJSON() { return this._pending.map(r => r.line).join(""); }
   subscribe(listener) { this._listeners.add(listener); return () => this._listeners.delete(listener); }
   get identity() { return { journal_id: this._journalId, installation_id: this._meta.installationId, environment_id: this._meta.environmentId, instance_id: this._owner }; }
-  getDeliveryCursor(collectorId, sourceId) { return this._meta.deliveries?.[collectorId + ":" + sourceId] || 0; }
+  getDeliveryCursor(collectorId, sourceId) { return this._meta.deliveries?.[deliveryKey(collectorId, sourceId)] || 0; }
   async acknowledge(collectorId, sourceId, cursor) {
     await this.flush();
     await this._transaction(meta => {
-      if (!Number.isSafeInteger(cursor) || cursor < 0 || cursor > meta.events) throw new Error("Invalid delivery cursor");
-      const key = collectorId + ":" + sourceId;
+      checkCursor(cursor, meta.events);
+      const key = deliveryKey(collectorId, sourceId);
       return { ...meta, deliveries: { ...meta.deliveries, [key]: Math.max(meta.deliveries?.[key] || 0, cursor) } };
     });
   }

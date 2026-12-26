@@ -1,7 +1,6 @@
 #!/usr/bin/env node
+import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { sequencesFromCapture, validateSequence, diffSequences, formatDiffText, SequenceDiffError } from './index.mjs';
 
 const NORMALIZE_OPTIONS = `Normalize options:
@@ -49,7 +48,8 @@ ${command === 'normalize' ? NORMALIZE_OPTIONS : COMPARE_OPTIONS}  --help        
 ${INPUT_GUIDANCE}${command === 'compare' ? COMPARISON_GUIDANCE : 'Normalization selects one session and emits its canonical JSON; it does not assert complete capture.\n'}`;
 const MAX_BYTES = 16 * 1024 * 1024;
 async function readBounded(path) {
-  const handle = await open(path, 'r');
+  // Opening a FIFO must not block before the regular-file check.
+  const handle = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
   try {
     const info = await handle.stat();
     if (!info.isFile() || info.size > MAX_BYTES) throw new SequenceDiffError('Input must be a regular file of at most 16 MiB: ' + path);
@@ -62,7 +62,7 @@ async function readBounded(path) {
       size += bytesRead;
     }
     if (size > MAX_BYTES) throw new SequenceDiffError('Input grew beyond 16 MiB: ' + path);
-    return buffer.subarray(0, size).toString('utf8');
+    return new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, size));
   } finally { await handle.close(); }
 }
 function parse(argv) {
@@ -113,7 +113,7 @@ export async function main(argv, io = process) {
     }
     output = flags.format === 'text' ? formatDiffText(value) : JSON.stringify(value, null, 2) + '\n';
     if (flags.output) {
-      const handle = await open(flags.output, 'wx');
+      const handle = await open(flags.output, 'wx', 0o600);
       try { await handle.writeFile(output); } finally { await handle.close(); }
     } else io.stdout.write(output);
     if (!flags.check) return 0;
@@ -124,4 +124,4 @@ export async function main(argv, io = process) {
     return 2;
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));
+if (import.meta.main) process.exitCode = await main(process.argv.slice(2));

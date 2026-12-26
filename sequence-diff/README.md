@@ -22,7 +22,7 @@ node sequence-diff/cli.mjs normalize examples/success.ndjson --output success.se
 node sequence-diff/cli.mjs compare primary.sequence.json secondary.sequence.json --output comparison.diff.json --check
 ```
 
-JSON is the default output. stdout contains only the requested result; fatal errors go to stderr. Nonfatal capture warnings are included in `diff.diagnostics`, or as warning lines in text output; empty stderr does not establish complete capture. Output files are created exclusively: existing files are never overwritten. Inputs are regular local files, bounded to 16 MiB each; URLs and stdin are not supported in v1. Incomplete final JSON lines are rejected rather than silently discarded. `--help` works globally or within either command, without reading captures/profiles or creating output. Use `--` before positional filenames that begin with `--`.
+JSON is the default output. stdout contains only the requested result; fatal errors go to stderr. Nonfatal capture warnings are included in `diff.diagnostics`, or as warning lines in text output; empty stderr does not establish complete capture. The CLI rejects malformed UTF-8. It creates new output files with owner-only permissions on POSIX and refuses to overwrite existing files. Inputs are regular local files, bounded to 16 MiB each; URLs and stdin are not supported in v1. Incomplete final JSON lines are rejected rather than silently discarded. `--help` works globally or within either command, without reading captures/profiles or creating output. Use `--` before positional filenames that begin with `--`.
 
 For captures containing multiple sessions, use `--primary-session` / `--secondary-session` and the corresponding `--primary-namespace` / `--secondary-namespace` when needed. Normalization uses `--session` and `--namespace`. Ambiguous selection returns the available session identities and exits without producing a diff.
 
@@ -65,11 +65,11 @@ These commands refuse to overwrite existing files. Reusing `diff.profile` preser
 ```sh
 npm pack ./sequence-diff
 # In a separate consumer project:
-npm install /path/to/http-sequence-logger-sequence-diff-0.1.0.tgz
+npm install /path/to/http-sequence-logger-sequence-diff-0.3.0.tgz
 npx sequence-diff --help
 ```
 
-The package is prepared for local distribution; no registry publication is implied.
+The local package includes TypeScript declarations. Import `SequenceDocument`, `ComparisonProfile`, `SequenceDiff` and `DiffPair` as types from the same entry point. Narrow a pair by `presence` before using its source references. The version in `diff.engine` identifies the comparison contract independently of the npm package release.
 
 ```js
 import {
@@ -147,8 +147,8 @@ The result always records the applied profile and included/excluded scope.
 - Missing, unavailable, truncated or redacted body content is unknown. Redacted header and URL values are not compared as original values. Known capture metadata can differ independently of unknown content.
 - Null and absent are distinct: each change side contains `present` and `value`. Paths use escaped JSON Pointer segments; body `json` fields and request `query` arrays are documented derived projections.
 - `ignore_paths` contains exact pointers into the projected call/recording data, applying to entire subtrees. These rules affect field comparison, not structural matching. Ignoring a derived JSON field does not suppress the raw-body difference; explicit raw-content/metadata exclusions are required if that is intended.
-- `ignore_headers` matches names case-insensitively while preserving remaining order, duplicates and original casing. V1 does not automatically equate differently ordered/coalesced library header observations.
-- Timing is opt-in and compares completed `duration_ns` strings exactly. It never subtracts independent clocks. Wall timestamps, monotonic origins, native metrics, arbitrary extensions, and uncaptured handler arguments/return values are outside v1 comparison scope.
+- `ignore_headers` matches request, final and informational response, and trailer names case-insensitively while preserving remaining order, duplicates and original casing. V1 does not automatically equate differently ordered/coalesced library header observations.
+- Timing is opt-in and compares completed `duration_ns` strings exactly. It never subtracts independent clocks. Wall timestamps, monotonic origins, native metrics, plain log messages, arbitrary extensions, and uncaptured handler arguments/return values are outside v1 comparison scope.
 - Partial headers, stopped observations, missing bodies, unfinished spans, missing parents and incomplete recordings stay visible as uncertainties. Equal retained data alone does not prove equal uncaptured data.
 - This tool consumes already-sanitized captures and preserves their values. It is not a redaction engine.
 
@@ -175,6 +175,6 @@ All three production viewer representations consume this format through the same
 
 ## Limits and maintenance
 
-The engine bounds inputs at 20,000 events and 5,000 reconstructed nodes per side, parent nesting at 128 levels, sibling-order work at 1,000,000 pair comparisons, and field/order changes at 20,000. Limit violations fail explicitly; they do not emit a partial result labeled complete. This initial conservative engine targets development captures, not million-span traces.
+The engine bounds inputs at 20,000 events and 5,000 reconstructed nodes per side, parent nesting at 128 levels, sibling-order work at 1,000,000 pair comparisons, ambiguous candidate references at 200,000 total, and field/order changes at 20,000. Limit violations fail explicitly; they do not emit a partial result labeled complete. This initial conservative engine targets development captures, not million-span traces.
 
-Author the two schemas in `scripts/build-diff-schema.mjs`. Run `npm run generate:diff` after changing them or canonical capture validation. Generated package-local validators and capture-validation copies keep the npm package self-contained; their authoritative capture sources remain `shared/`. Run `node --test test/sequence-diff.test.mjs`, the full repository suite, and a standalone-package smoke check before distributing changes.
+Author the two schemas in `scripts/build-diff-schema.mjs`. Run `npm run generate:diff` after changing them or canonical capture validation. Generated package-local validators and capture-validation copies keep the npm package self-contained; their authoritative capture sources remain `shared/`. Run `npm run check:diff-types`, `node --test test/sequence-diff.test.mjs`, the full repository suite, and a standalone-package smoke check before distributing changes.

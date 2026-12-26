@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { createServerLogger, parseTraceparent } from '../server-sdk/index.mjs';
 import { validateCapture } from '../shared/validate.mjs';
 import { createLocalFileAdapter, createCloudflareAdapter, createJSONMappingParser, canonicalParser, parseRecords } from '../collector/adapters.mjs';
+import { CollectionManager } from '../collector/collections.mjs';
 import { startCollector } from '../collector/server.mjs';
 const trace = 'a'.repeat(32), parent = 'b'.repeat(16);
 async function capture(service = 'A') {
@@ -152,4 +153,49 @@ test('event page source provenance includes only returned recordings at the pinn
     assert.deepEqual(Object.keys(page.recording_sources),[events[0].recording_id]);assert.equal(page.recording_sources[events[0].recording_id],first.source_id);
     const empty=await collector.store.page({session_id:'missing'});assert.deepEqual(empty.recording_sources,{});
   }finally{await collector?.close();await rm(dir,{recursive:true,force:true});}
+});
+
+test('server fetch preserves unavailable status without fabricating HTTP headers or code 0', async () => {
+  const events = [], response = Response.error();
+  const logger = createServerLogger({
+    service: 'A', sessionNamespace: 'test', emit: event => events.push(event), fetch: async () => response,
+  });
+  const result = await logger.handleRequest(new Request('http://a/'), context => context.fetch('http://b/'));
+  assert.equal(result, response);
+  const end = events.find(event => event.event_type === 'http.ended');
+  assert.equal(end.data.status_code, null);
+  assert.equal(end.data.outcome, 'unknown');
+  assert.equal(events.some(event => event.event_type === 'http.response.headers'), false);
+  const validation = validateCapture(events.map(JSON.stringify).join('\n') + '\n');
+  assert.deepEqual(validation.errors, []);
+});
+
+test('retained log adapter rejects malformed UTF-8 instead of altering source data', async () => {
+  const bytes = Buffer.from('{"records":["x"]}');
+  bytes[bytes.indexOf('x')] = 0xff;
+  const adapter = createCloudflareAdapter({
+    id: 'cf', endpoint: 'https://example.test/logs', metadata: {}, fetch: async () => new Response(bytes),
+  });
+  await assert.rejects(adapter.query({ trace_ids: [trace], max_records: 1, max_bytes: 1024 }), /utf-8/i);
+});
+
+test('collection enforces the remaining record budget even for a misbehaving adapter', async t => {
+  let page = 0, requested, parsed = false;
+  const adapter = {
+    id: 'custom', metadata: {},
+    parser() { parsed = true; return []; },
+    async query({ max_records }) {
+      requested = max_records;
+      page++;
+      const records = Array(page <= 10 ? 499 : 11).fill({ value: {}, reference: 'source' });
+      return { records, has_more: page <= 10, cursor: String(page) };
+    },
+  };
+  const manager = new CollectionManager({ enroll: async () => ({}) }, [adapter]);
+  t.after(() => manager.close());
+  const job = await manager.start({ trace_ids: [trace] });
+  await manager.jobs.get(job.job_id).task;
+  assert.equal(requested, 10);
+  assert.equal(manager.get(job.job_id).state, 'failed');
+  assert.equal(parsed, false);
 });

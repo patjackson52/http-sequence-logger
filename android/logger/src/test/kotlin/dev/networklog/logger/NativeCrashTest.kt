@@ -15,7 +15,7 @@ class NativeCrashTest {
     @Test fun hardKillStageMatrixRetainsCompletePrefixesAndReplaysLostCursors() {
         val urls=listOf(NativeCrashTest::class.java,FileHttpEventSink::class.java,EventSink::class.java,
             JSONObject::class.java,org.junit.Assert::class.java,kotlin.Unit::class.java)
-            .map { File(it.protectionDomain.codeSource.location.toURI()).path }.distinct()
+            .map { File(requireNotNull(it.protectionDomain).codeSource.location.toURI()).path }.distinct()
         assertTrue("Test runtime classpath unavailable",urls.isNotEmpty())
         val classpath=urls.joinToString(File.pathSeparator)
         for(stage in STAGES) {
@@ -99,7 +99,7 @@ class NativeCrashTest {
         try {
             val target=File(root,"sentinel").apply { writeText("preserve") }
             for(kind in listOf("symlink","directory")) {
-                val file=File(root,"$kind/capture.ndjson");file.parentFile.mkdirs()
+                val file=File(root,"$kind/capture.ndjson");requireNotNull(file.parentFile).mkdirs()
                 val temp=File(file.path+".cursor.json.tmp")
                 if(kind=="symlink") Files.createSymbolicLink(temp.toPath(),target.toPath()) else temp.mkdir()
                 val unrelated=File(file.parentFile,"unrelated.tmp").apply { writeText("unrelated") }
