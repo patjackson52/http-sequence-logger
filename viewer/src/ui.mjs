@@ -23,3 +23,20 @@ export function statusInfo(item) {
  if(outcome==='error')return ['failed','↯','Error'];
  return ['incomplete','…','Unfinished'];
 }
+
+/** @typedef {{recordingId: string, start?: {sequence: number} | null, rawEvents: {sequence: number}[]}} Observation */
+
+/**
+ * Recordings have independent clocks. Preserve their order in the session
+ * and compare sequence numbers only among observations from one recording.
+ * @param {{recordings: {id: string}[]}} session
+ * @returns {(a: Observation, b: Observation) => number}
+ */
+export function chronologicalOrder(session) {
+  const order = new Map(session.recordings.map((r, index) => [r.id, index]));
+  /** @param {Observation} item */
+  const first = item => item.start?.sequence ?? item.rawEvents[0]?.sequence ?? 0;
+  return (a, b) => a.recordingId === b.recordingId
+    ? first(a) - first(b)
+    : (order.get(a.recordingId) ?? order.size) - (order.get(b.recordingId) ?? order.size);
+}

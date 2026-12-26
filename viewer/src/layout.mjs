@@ -43,12 +43,28 @@ export function layoutSequence(session, options = {}) {
     while (parent && !seen.has(parent.id)) { result.push(parent); seen.add(parent.id); parent = parent.parentResolved ? entityMap.get(parent.parentId) : null; }
     return result;
   };
-  const hiddenByCollapse = (entity) => ancestors(entity).some((o) => collapsed.has(o.id));
+  const hiddenByCollapse = (entity) => collapsed.size > 0 && ancestors(entity).some((o) => collapsed.has(o.id));
   const matches = (entity) => !visible || visible.has(entity.id);
   const selectedExchanges = exchanges.filter((x) => !isLocalOnly && matches(x) && !hiddenByCollapse(x));
-  // An explicit filter can hide the calling SDK operation while preserving an App handler.
-  const selectedOperations = operations.filter((o) => !hiddenByCollapse(o) && (matches(o) || (isHttpOnly && o.isHandler && exchanges.some((x) => matches(x) && ancestors(x).some((a) => a.id === o.id)))));
-  const descendantCounts = (op) => ({ requests: exchanges.filter((x) => ancestors(x).some((a) => a.id === op.id)).length, calls: operations.filter((o) => o.isHandler && ancestors(o).some((a) => a.id === op.id)).length });
+  // Count once per descendant path, including filtered and collapsed children.
+  const countsById = new Map(operations.map(op => [op.id, { requests: 0, calls: 0 }]));
+  const enclosingHandlers = new Set();
+  for (const exchange of exchanges) {
+    for (const parent of ancestors(exchange)) {
+      const counts = countsById.get(parent.id);
+      if (counts) counts.requests++;
+      if (isHttpOnly && matches(exchange)) enclosingHandlers.add(parent.id);
+    }
+  }
+  for (const op of operations) {
+    if (!op.isHandler) continue;
+    for (const parent of ancestors(op)) {
+      const counts = countsById.get(parent.id);
+      if (counts) counts.calls++;
+    }
+  }
+  const selectedOperations = operations.filter(op =>
+    !hiddenByCollapse(op) && (matches(op) || (op.isHandler && enclosingHandlers.has(op.id))));
 
   // First two owner lanes are stable even in a no-HTTP recording. Extra owners are explicit.
   const actors = operations.filter(o => !o.serviceName).map((o) => o.origin).concat(exchanges.filter(x => !x.serviceName).map((x) => x.executor), operations.filter((o) => !o.serviceName && o.isHandler).map((o) => o.invocation?.caller)).filter(Boolean);
@@ -124,18 +140,27 @@ export function layoutSequence(session, options = {}) {
     recordingEnds.set(recording.id, cursor - 6); cursor += 18;
   }
   const height = cursor + 12;
-  const rowFor = (id, kinds) => rows.find((r) => r.entityId === id && kinds.includes(r.kind));
+  const rowsById = new Map();
+  const lastChildY = new Map();
+  for (const row of rows) {
+    if (!row.entityId) continue;
+    if (!rowsById.has(row.entityId)) rowsById.set(row.entityId, []);
+    rowsById.get(row.entityId).push(row);
+    if (isHttpOnly && row.entity) {
+      for (const parent of ancestors(row.entity)) lastChildY.set(parent.id, row.y);
+    }
+  }
+  const rowFor = (id, kinds) => rowsById.get(id)?.find(row => kinds.includes(row.kind));
   const bars = [], ancestryPills = [], arrows = [], localArrows = [], waitSegments = [], serverBars = [];
   // Independent concurrent bars on the same lane receive a separate visual slot.
   const occupied = new Map();
   for (const operation of selectedOperations) {
     const row = rowFor(operation.id, ['operation', 'ancestry']); if (!row) continue;
-    const lane = actorLane(operation.origin, operation), counts = descendantCounts(operation);
+    const lane = actorLane(operation.origin, operation), counts = countsById.get(operation.id);
     const method = displayMethod(operation), repeated = operation.repeatCount > 1;
     const label = `${method}${repeated ? ` #${operation.repeatIndex || 1}` : ''}`;
     if (row.kind === 'ancestry') {
-      const childRows = rows.filter((r) => r.entity && r.entity.id !== operation.id && ancestors(r.entity).some((o) => o.id === operation.id));
-      ancestryPills.push({ entityId: operation.id, x: lane.x, y: row.y, height: childRows.length ? Math.max(...childRows.map((r) => r.y)) - row.y : 0, label: `↦ inside ${label} · handler`, operation }); continue;
+      ancestryPills.push({ entityId: operation.id, x: lane.x, y: row.y, height: (lastChildY.get(operation.id) ?? row.y) - row.y, label: `↦ inside ${label} · handler`, operation }); continue;
     }
     const endRow = rowFor(operation.id, ['return', 'stop', 'operationEnd']);
     const y = row.y - 17, bottom = collapsed.has(operation.id) ? row.y + 18 : endRow?.y ?? recordingEnds.get(operation.recordingId);

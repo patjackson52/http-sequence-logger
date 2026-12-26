@@ -215,6 +215,7 @@ test('generated standalone validator is deterministic and does not compile code 
   try {
     for (const directory of ['scripts', 'schema', 'shared']) mkdirSync(join(output, directory));
     copyFileSync(new URL('scripts/build-validator.mjs', root), join(output, 'scripts/build-validator.mjs'));
+    copyFileSync(new URL('scripts/standalone-validator.mjs', root), join(output, 'scripts/standalone-validator.mjs'));
     copyFileSync(new URL('schema/event.schema.json', root), join(output, 'schema/event.schema.json'));
     execFileSync(process.execPath, ['scripts/build-validator.mjs'], { cwd: output });
     assert.equal(readFileSync(join(output, 'shared/event-validator.mjs'), 'utf8'), before);

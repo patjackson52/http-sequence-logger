@@ -6,6 +6,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 import { importFiles } from '../viewer/src/model.mjs';
+import { chronologicalOrder } from '../viewer/src/ui.mjs';
 import { layoutSequence } from '../viewer/src/layout.mjs';
 
 // Compile the real JSX through the declared build dependency. No browser, DOM
@@ -150,4 +151,51 @@ test('standalone trace-only logs open as observations without invented lifecycle
   const html=render(session.operations[0],session);
   assert.match(html,/class="badge neutral">· Log/);assert.match(html,/aria-label="Logs"/);assert.match(html,/legacy event/);
   assert.doesNotMatch(html,/Local method invocation|Unfinished| elapsed/);
+});
+
+test('inspector keeps the full query in request details and preserves JSON tokens in the preview', () => {
+  const session = fixture('success'), item = session.exchanges[0];
+  const query = 'tag=' + 'x'.repeat(720);
+  item.path = '/verify?' + query;
+  item.request.url = 'https://api.example' + item.path;
+  // The inspector also previews valid JSON when the media type was not observed.
+  item.requestBody.media_type = null;
+  const raw = '{"n":9007199254740993,"n":1.230e+42}';
+  item.requestBody.content.data = raw;
+
+  const html = render(item, session);
+  const [heading, details] = html.split('</header>');
+  assert.match(heading, /POST \/verify/);
+  assert.ok(!heading.includes(query));
+  assert.ok(details.includes(item.request.url));
+  assert.match(details, /&quot;n&quot;: 9007199254740993,\n  &quot;n&quot;: 1.230e\+42/);
+  assert.equal(item.requestBody.content.data, raw);
+});
+
+test('multiple viewer instances link each tab and transcript to the correct panel or description', async () => {
+  const HttpRequests = (await server.ssrLoadModule('/src/HttpRequests.jsx')).default;
+  const session = fixture('success'), item = session.exchanges[0];
+  const tree = React.createElement(React.Fragment, null,
+    React.createElement(Inspector, { item, session }),
+    React.createElement(HttpRequests, { session }),
+  );
+  const html = renderToStaticMarkup(React.createElement(React.Fragment, null, tree, tree));
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const attribute of ['aria-controls', 'aria-describedby']) {
+    const references = [...html.matchAll(new RegExp(attribute + '="([^"]+)"', 'g'))].map(match => match[1]);
+    assert.equal(new Set(references).size, 2);
+    assert.ok(references.every(id => ids.includes(id)));
+  }
+  const tabs = html.match(/<button[^>]*role="tab"[^>]*>/g);
+  assert.equal(tabs.filter(tag => tag.includes('tabindex="0"')).length, 2);
+  assert.ok(tabs.filter(tag => tag.includes('aria-selected="false"')).every(tag => tag.includes('tabindex="-1"')));
+});
+
+test('lists and child views preserve recording order and sort orphans by their first observation', () => {
+  const session = { recordings: [{ id: 'client' }, { id: 'server' }] };
+  const exchange = { recordingId: 'client', start: { sequence: 832 } };
+  const orphan = { recordingId: 'client', rawEvents: [{ sequence: 720 }] };
+  const remote = { recordingId: 'server', start: { sequence: 3 } };
+  assert.deepEqual([remote, exchange, orphan].sort(chronologicalOrder(session)), [orphan, exchange, remote]);
 });

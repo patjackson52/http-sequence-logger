@@ -71,14 +71,18 @@ function unsafeRequest(request, body) {
   return null;
 }
 
-// Reindent valid JSON without reserializing numbers, duplicate keys or strings.
 function formatBody(body, request) {
   const content = body?.content;
   if (content?.encoding !== 'utf-8' || typeof content.data !== 'string') return '';
   const text = content.data;
   const mediaType = body.media_type || request.headers?.entries?.find(h => h.name.toLowerCase() === 'content-type')?.value || '';
-  if (text.length > 256 * 1024) return text;
   if (!/\b(?:application|text)\/(?:[\w.-]+\+)?json\b/i.test(mediaType)) return text;
+  return formatJSON(text);
+}
+
+/** Reindent without reserializing numbers, duplicate keys or strings. @param {string} text */
+export function formatJSON(text) {
+  if (text.length > 256 * 1024) return text;
   try { JSON.parse(text); } catch { return text; }
   if (!/^[\s]*[\[{]/.test(text)) return text;
   let result = '', depth = 0, quoted = false, escaped = false;

@@ -1,10 +1,100 @@
-.http-requests{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;padding:14px;gap:10px}
-.http-request-controls{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px}
-.http-request-source{display:flex;flex-direction:column;gap:5px;min-width:0;max-width:100%;font-weight:600}
-.http-request-source select{width:min(100%,640px);min-width:240px;font-weight:400}
-.http-request-source span{font-weight:400;overflow-wrap:anywhere}
-.http-request-downloads{display:flex;gap:8px;flex-wrap:wrap}
-.http-request-scope{font-size:12px;overflow-wrap:anywhere;color:var(--muted);flex-shrink:0}
-.http-request-text{flex:1;min-height:120px;margin:0;background:#fff;padding:16px;white-space:pre;overflow-wrap:normal;word-break:normal;overflow:auto;user-select:text;tab-size:2;line-height:1.6}
-.http-request-text code{font:inherit}
-@media(max-width:719px){.http-requests{padding:10px}.http-request-controls{align-items:stretch}.http-request-source{width:100%}.http-request-source select{min-width:0;width:100%}.http-request-downloads{width:100%}.http-request-downloads button{flex:1}.http-request-text{padding:12px;font-size:12px}}
+
+.http-requests {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  container: transcript / inline-size;
+  padding: 12px;
+  gap: 8px;
+}
+
+.http-request-controls {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.http-request-source {
+  display: flex;
+  flex: 1 1 16rem;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.http-request-source select,
+.http-request-source span {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.http-request-downloads {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+.http-request-downloads button {
+  min-height: 34px;
+  white-space: nowrap;
+}
+
+.http-requests .http-request-scope {
+  flex: none;
+  font-size: 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+/* Keep the transcript independently scrollable in short split panes.
+   When controls plus the preview exceed the pane, the pane scrolls too. */
+.http-requests .http-request-text {
+  flex: 1 0 8rem;
+  margin: 0;
+  background: #fff;
+  padding: 12px;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+  overflow: auto;
+  user-select: text;
+  tab-size: 2;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.http-request-text code {
+  font: inherit;
+}
+
+@container transcript (max-width: 560px) {
+  .http-request-downloads,
+  .http-request-source {
+    flex: 1 0 100%;
+    max-width: 100%;
+  }
+
+  .http-request-downloads button {
+    flex: 1 1 auto;
+    padding-inline: 6px;
+  }
+}
+
+@media (max-width: 719px), (pointer: coarse) {
+  .http-request-source select,
+  .http-request-downloads button {
+    min-height: 44px;
+  }
+}

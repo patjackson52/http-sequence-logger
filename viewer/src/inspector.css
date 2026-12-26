@@ -1,0 +1,203 @@
+
+/* These panes are also used inside host applications and resizable split views. */
+.inspector {
+  container: inspector / inline-size;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.inspector .inspector-head {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  flex: none;
+  padding: 12px 16px 8px;
+  gap: 5px;
+}
+
+.inspector-title {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.inspector-title button {
+  flex: none;
+}
+
+.inspector .inspector-title h2 {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.6;
+  flex: 1;
+  min-width: 0;
+}
+
+.inspector .inspector-title h2,
+.inspector-head p[title] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inspector .status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inspector > .notice {
+  margin: 0 12px 10px;
+}
+
+.inspector .child-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  width: 100%;
+  text-align: left;
+  margin: 10px 0;
+  padding: 12px;
+}
+
+.inspector .status-row,
+.inspector .status-row .mono,
+.inspector .badge {
+  font-size: 12px;
+}
+
+.inspector .tabs {
+  background: white;
+  flex-wrap: wrap;
+  padding: 0 8px;
+}
+
+.inspector .tabs button {
+  flex: 1 0 auto;
+  font-size: 12px;
+  font-weight: 600;
+  padding-inline: 6px;
+  border-bottom: 2px solid transparent;
+}
+
+.inspector .tabs button[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+}
+
+.inspector .tabs button:focus-visible,
+.inspector .inspector-content:focus-visible {
+  outline-offset: -2px;
+}
+
+/* If warnings use the whole height, the outer pane scrolls to reveal the panel. */
+.inspector .inspector-content {
+  overflow: auto;
+  min-height: 0;
+  flex: 1 0 10rem;
+  padding: 14px 16px;
+}
+
+.inspector .inspector-content > section {
+  margin-bottom: 18px;
+}
+
+.inspector .inspector-content section > h3 {
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.inspector .inspector-content h3 .small {
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.inspector .inspector-content .small {
+  font-size: 12px;
+  min-height: 30px;
+}
+
+.inspector .inspector-content button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.inspector .payload .actions .small {
+  margin: 0;
+}
+
+.inspector .payload .actions {
+  margin: 6px 0;
+}
+
+.inspector .request-url {
+  max-height: 8em;
+}
+
+.inspector .inspector-content pre {
+  margin-top: 6px;
+  padding: 10px;
+}
+
+.inspector .inspector-content pre,
+.inspector table {
+  font-size: 12px;
+}
+
+.inspector .header-representation {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.inspector .inspector-content summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding: 7px 0;
+  font-weight: 600;
+}
+
+.inspector .inspector-content summary:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+@container inspector (max-width: 380px) {
+  .inspector .inspector-head {
+    padding: 8px 12px 6px;
+  }
+  .inspector .inspector-content {
+    padding: 12px;
+  }
+  .inspector .inspector-title {
+    gap: 6px;
+  }
+  .inspector .tabs {
+    padding-inline: 4px;
+  }
+  .inspector .tabs button {
+    padding-inline: 4px;
+  }
+  .inspector dl {
+    grid-template-columns: 34% minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+@media (max-width: 719px), (pointer: coarse) {
+  .inspector .tabs button,
+  .inspector .inspector-title button,
+  .inspector .inspector-content button,
+  .inspector .inspector-content .small,
+  .inspector .inspector-content summary {
+    min-height: 44px;
+  }
+  .inspector .inspector-content summary {
+    padding-block: 12px;
+  }
+}

@@ -74,6 +74,13 @@ test('log header reads the first session.started name and time from a bounded he
   assert.equal(long.startedAt, null);
 });
 
+test('folder previews reject invalid UTF-8 but tolerate slicing through a code point', async () => {
+  const invalid = new File([new Uint8Array([0xc3, 0x28])], 'invalid.ndjson');
+  await assert.rejects(readHead(invalid), /not valid UTF-8/);
+  const valid = new File(['{}\n😀'], 'valid.ndjson');
+  assert.equal((await readHead(valid, 5, 5)).error, 'Unreadable');
+});
+
 test('readHead reads a 64 KiB slice first and escalates only when session.started is not in it', async () => {
   const line = JSON.stringify({ event_type: 'http.request', session_namespace: 'n', session_id: 's', timestamp: '2026-10-01T00:00:00Z', data: { pad: 'x'.repeat(1000) } });
   const start = JSON.stringify({ event_type: 'session.started', session_namespace: 'n', session_id: 's', timestamp: '2026-10-01T00:00:00Z', data: { name: 'late start' } });

@@ -21,6 +21,14 @@ Pause live stops viewer updates; collection continues. Importing a file pauses l
 
 Build with `npm run build:viewer`; verify live bootstrap/reconnect/import/pause/resume through `npm run check:live-setup` with installed Google Chrome.
 
+## Inspect a session
+
+**Sequence** and **List** share selection, collapsed methods, search, and filters. The list orders observations by recording and sequence number, 200 at a time. Use **Filters** to choose owner, outcome, kind or origins. The button shows how many filter categories are active. Search and filters leave the **HTTP requests** transcript unchanged. **SVG** exports the whole current diagram from either Sequence or List.
+
+On narrow screens, open the sidebar from the session name and use the sliders button for **Filters**. **Live controls** opens pairing, download, pause and follow options. Wider windows keep these controls visible. Resize the desktop inspector by dragging its divider or focusing it and pressing the arrow keys. Home and End move to its minimum and maximum width. Press Escape to dismiss a dialog and return to the trigger.
+
+Run `npm run check:viewer-shell` with Chrome to check the layout at phone, tablet, desktop and short landscape sizes, keyboard focus, inspector sizing, filtering and pagination.
+
 ## Log folders and imported files
 
 **This machine · {name}** (the collector's host name from `/api/v2/status`; **This computer** in the static viewer) lists folders you add. **+ Add folder…** uses the browser's read-only folder picker (desktop Chrome or Edge). Folder handles are remembered per viewer origin in IndexedDB (`network-log-lab-explorer`), up to 20; after reload a folder whose permission needs confirmation shows **Reconnect**. Adding a folder, reloading, **Reconnect** and **↻** (Refresh) scan its whole tree breadth-first and show every `*.ndjson` log in nested subfolders without expanding anything: subfolders (A→Z) before logs (newest first), each folder with its log count, and folders with no logs anywhere below are hidden. Each log head is read to get the first `session.started` name and time: 64 KiB first, up to 256 KiB only when that slice has no `session.started`; at most 4 heads are read at once across all folders, restored folders scan one after another, and a rescan reuses the header of any file whose size and modification time are unchanged. Dot-folders and `node_modules` are skipped; a scan covers at most 8 subfolder levels and 5,000 entries and keeps the newest 2,000 logs (by modification time), and the folder says which limit was reached (for example **Showing newest 2000 logs; limit reached**). Each folder level renders 200 logs at first, with **Show N more**. **Scanning… N logs** shows progress; Refresh and Remove cancel a scan in progress. Folders start expanded and can be collapsed; collapse state is shared by the sidebar and the mobile sheet for the visit. Files over 16 MiB are listed as **Too large**; unreadable heads and subfolders are marked. **↻** and **−** sit on the folder row (visible while it is collapsed); **−** removes it from the explorer (files on disk are never changed). Without the picker, **Add folder (this visit only)** lists a one-time snapshot of a chosen directory with the same nested tree; with neither, use **Import files**.
@@ -74,3 +82,22 @@ New collector events offer **Recompute snapshots** while the cited result stays 
 Keyboard: Up/Down or j/k select visible pairs; Enter opens details; brackets navigate differences; Escape closes details or dialogs. Shortcuts leave text input alone and do not navigate an inert comparison behind an inspector overlay. Layout and inspector tabs support arrow keys. On narrow screens, **Controls and counts** exposes filters/rules/export, diagrams pan intentionally, and paired details use an overlay. Reduced motion uses static strong match outlines.
 
 Run `npm run check:comparison` with installed Chrome for production-viewer and actual collector acceptance. [Verification](../docs/design/SESSION-COMPARISON-VERIFICATION.md) records scenarios and concrete limits.
+
+## Embedding a recorded capture
+
+Use `src/embedded.mjs` with a JSX and module-worker aware bundler and React 18 or
+19. The public file-viewer API is typed in `src/embedded.d.mts`. Load
+`src/embedded.css` once, or scope its imports at build time. The file components
+do not import global styles, connect to a collector or fetch recorded URLs.
+
+Use `importFiles([{ name, text }])` from `src/model.mjs` in a worker for large
+captures. Check `valid` and `diagnostics` before presenting results. Pass the
+returned session to `Sequence`, `ObservationList`, `Inspector` and `HttpRequests`.
+Keep selection and filters in the host. Share the selected ID and collapsed IDs
+between views. A sequence ref exposes `exportSVG()` for the current projection.
+Treat exports as sensitive as their input. Pass `allowFileImport={false}` to
+`Comparison` when both sessions must come from one authorized capture.
+
+The distribution list in `embedded.json` is the source inventory for file-only
+integrations such as MART. Keep it synchronized when adding an import or worker.
+This surface excludes live discovery, filesystem browsing and the standalone shell.

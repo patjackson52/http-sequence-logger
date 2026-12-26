@@ -1,0 +1,67 @@
+.chronological-list {
+  container-type: inline-size;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: white;
+}
+.chronological-list .observation-rows {
+  overflow: auto;
+}
+.chronological-list .observation-rows > p {
+  padding: 16px;
+}
+.chronological-list .list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 9em 12em;
+  align-items: center;
+  gap: 6px 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.chronological-list .list-row:focus-visible {
+  outline-offset: -2px;
+}
+.chronological-list .list-row.active {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.chronological-list .list-row strong {
+  font: 600 12px var(--mono);
+}
+.chronological-list .list-source {
+  color: var(--muted);
+}
+.chronological-list .list-row .badge {
+  justify-self: start;
+}
+.chronological-list .list-duration {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.chronological-list > nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+  border-top: 1px solid var(--border);
+}
+@container (max-width: 680px) {
+  .chronological-list .list-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+  }
+  .chronological-list .list-row strong {
+    grid-column: 1/-1;
+  }
+  .chronological-list .list-source {
+    grid-column: 1/-1;
+  }
+}

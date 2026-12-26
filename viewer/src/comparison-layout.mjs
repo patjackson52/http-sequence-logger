@@ -170,7 +170,10 @@ export function alignedComparison(diff, snapshots, options = {}) {
       if (ref.kind === 'recording') pairForRecording.set(ref.recording_id, pair);
       else { const entityId = ref.event_ids.map(id => events.get(id)).find(Boolean); if (entityId) { pairForEntity.set(entityId, pair); entityForPair.set(pair.id, entityId); } }
     }
-    const layout = layoutSequence(model, { laneWidth: 124, visibleIds: visible ? new Set([...visible].map(id => entityForPair.get(id)).filter(Boolean)) : null, collapsed: new Set([...closed].map(id => entityForPair.get(id)).filter(Boolean)) });
+    // Each side owns half the viewport, less the center gutter and lane margins.
+    const columns = Math.max(3, 2 + (model.origins?.length || 0));
+    const laneWidth = options.width ? Math.min(220, Math.max(124, Math.floor((options.width - 120) / (2 * columns)))) : 124;
+    const layout = layoutSequence(model, { laneWidth, visibleIds: visible ? new Set([...visible].map(id => entityForPair.get(id)).filter(Boolean)) : null, collapsed: new Set([...closed].map(id => entityForPair.get(id)).filter(Boolean)) });
     // Give repeated event grammar an exact correspondence token. No timing clocks are compared.
     const occurrences = new Map();
     layout.rows = layout.rows.filter(row => row.kind !== 'recording' || !visible || visible.has(pairForRecording.get(row.recording.id)?.id)).map(row => {

@@ -64,10 +64,15 @@ try {
       const request = events.find(event => event.event_type === 'http.request.started');
       const entity = `${request.context.trace_id}/${request.context.span_id}`;
       await expect(page.locator(`.nll-seq-svg [data-entity-id="${entity}"]`).first()).toBeVisible();
-      await expect(page.getByLabel('Origin https://tasks.example', { exact: true })).toBeVisible();
     }
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const visible = performance.now();
+    // Origin controls live in the filter dialog. Keep user interaction outside the rendering measurement.
+    if (scenario.requests) {
+      await page.getByRole('button', { name: 'Filters', exact: true }).click();
+      await expect(page.getByLabel('Origin https://tasks.example', { exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Done', exact: true }).click();
+    }
     // Admission precedes commit, so this also conservatively bounds actual
     // commit-to-visibility without assuming a cross-worker timestamp.
     evidence.samples.push({ scenario: scenario.name, trial, events: events.length, requests: scenario.requests, admission_to_visible_frames_ms: visible - started, commit_reply_to_visible_frames_ms: visible - commit });

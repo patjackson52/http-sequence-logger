@@ -14,7 +14,8 @@ const server = await preview({ configFile, preview: { port: 0, host: '127.0.0.1'
 let browser;
 try {
   browser = await chromium.launch({ channel: process.env.WEB_TEST_CHANNEL || 'chrome', headless: true });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
+  // Keep part of the handler diagram offscreen even with the compact workspace toolbar.
+  const context = await browser.newContext({ viewport: { width: 1440, height: 720 }, reducedMotion: 'reduce' });
   const page = await context.newPage(), errors = [], results = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(`${message.text()} (${message.location().url})`); });

@@ -1,0 +1,9 @@
+@import './style.css';
+@import './base64.css';
+@import './http-requests.css';
+@import './inspector.css';
+@import './sequence.css';
+@import './ObservationList.css';
+@import './comparison.css';
+@import './comparison-layout.css';
+@import './comparison-inspector.css';

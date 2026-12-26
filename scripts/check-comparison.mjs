@@ -108,6 +108,19 @@ try{
   const resolved=await assertExport('file-resolved');assert.equal(resolved.output.profile.matches.length,1);assert.ok(resolved.output.summary.unresolved<expected.summary.unresolved);
   await screenshot('1440-explicit-resolution');
   evidence.scenarios.push('Ambiguous repeated calls stay unresolved; valid candidate preview uses reduced-motion amber treatment; explicit match applies through engine profile and export.');
+  await closeInspector();
+  await page.getByRole('tab',{name:'Aligned sequences',exact:true}).click();
+  for (const [width, height] of [[320,480], [844,390], [768,600]]) {
+    await page.setViewportSize({width,height});
+    const area = page.locator('.nll-cmp-layout-scroll');
+    const available = await area.evaluate(el => el.clientHeight - el.querySelector('.nll-cmp-lanes').offsetHeight);
+    assert.ok(available >= 120, `Diagram has only ${available}px below sticky lanes at ${width}x${height}`);
+    const toggle = page.getByRole('button', {name:'Controls and counts'});
+    await toggle.click();
+    await expect(page.getByLabel('Search both sessions')).toBeVisible();
+    await toggle.click();
+    await expect(page.getByLabel('Search both sessions')).toBeHidden();
+  }
   for(const width of [1024,390]){
     await page.setViewportSize({width,height:width===390?844:1000});
     for(const [layout,name] of [['aligned','Aligned sequences'],['outline','Change outline'],['connections','Order connections']]){
@@ -147,7 +160,7 @@ try{
   await collector.ingest(source.source_token,primary.events.slice(0,8).map(JSON.stringify).join('\n')+'\n');
   await page.goto(collector.origin);await expect(page.locator('.live-actions strong')).toContainText('● Live');
   await expect(page.getByRole('heading',{name:'Comparison workflow',exact:true})).toBeVisible();
-  await page.locator('.source-navigation > details').filter({hasText:'primary-source'}).getByRole('button').click();
+  await page.locator('.source-navigation details:has(> summary[title="primary-source"]) .source-row').click();
   await expect(page.locator('.live-actions strong')).toContainText('8 events');
   await page.getByRole('button',{name:'Compare with…',exact:true}).click();await page.locator('.comparison-session-option').filter({hasText:'comparison/development / secondary'}).click();
   await expect(page.getByLabel('Comparison summary')).toContainText('with uncertainty');

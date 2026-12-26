@@ -1,3 +1,4 @@
+import { readCaptureFile } from './read-capture-file.mjs';
 import { IMPORT_LIMITS } from './model.mjs';
 
 // Folder listing reads bounded file heads only; full parsing happens on open through the import pipeline.
@@ -44,7 +45,7 @@ export function readLogHeader(text, { complete = true, maxNameLength = EXPLORER_
 
 // Reads a small first slice; only a larger file without session.started in it escalates to the full head.
 export async function readHead(file, bytes = EXPLORER_LIMITS.headBytes, first = EXPLORER_LIMITS.firstHeadBytes) {
-  const read = async size => { const complete = file.size <= size; return readLogHeader(await (complete ? file : file.slice(0, size)).text(), { complete }); };
+  const read = async size => { const complete = file.size <= size; return readLogHeader(await readCaptureFile(file, size), { complete }); };
   if (first < bytes && file.size > first) { const head = await read(first); if (head.found) return head; }
   return read(bytes);
 }

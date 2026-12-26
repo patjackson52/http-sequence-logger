@@ -1,4 +1,39 @@
-.base64-control{display:inline-flex;align-items:center;gap:2px;margin-left:6px;color:var(--muted);font-family:'Source Sans 3',system-ui,sans-serif;font-size:10px;white-space:nowrap}
-.base64-control .small{margin-left:3px}
-.base64-value{overflow-wrap:anywhere;white-space:pre-wrap}
-.base64-preview-label{color:var(--muted);font-size:11px;margin-top:6px}
+
+.base64-control {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 4px;
+  color: var(--muted);
+  font-family: 'Source Sans 3', system-ui, sans-serif;
+  font-size: 12px;
+  white-space: normal;
+}
+
+.base64-control .small {
+  margin-left: 0;
+  font-size: inherit;
+  min-height: 30px;
+}
+
+.base64-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.base64-preview-label {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 6px;
+}
+
+@media (max-width: 719px), (pointer: coarse) {
+  .base64-control .small {
+    min-height: 44px;
+  }
+}

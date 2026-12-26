@@ -10,7 +10,7 @@ const settle = async (n = 20) => { for (let i = 0; i < n; i++) await new Promise
 // stats (optional) counts head reads and their peak concurrency.
 const file = (name, body = text, stats) => ({ kind: 'file', name, async getFile() {
   const f = new File([body], name, { lastModified: 1000 });
-  if (stats) { const read = f.text.bind(f); f.text = async () => { stats.reads++; stats.max = Math.max(stats.max, ++stats.active); await settle(2); stats.active--; return read(); }; }
+  if (stats) { const read = f.arrayBuffer.bind(f); f.arrayBuffer = async () => { stats.reads++; stats.max = Math.max(stats.max, ++stats.active); await settle(2); stats.active--; return read(); }; }
   return f;
 } });
 // gate holds every listing; gates holds one listing each (in call order) with the children seen when it started.
