@@ -66,9 +66,13 @@ export function layoutSequence(session, options = {}) {
   const selectedOperations = operations.filter(op =>
     !hiddenByCollapse(op) && (matches(op) || (op.isHandler && enclosingHandlers.has(op.id))));
 
-  // First two owner lanes are stable even in a no-HTTP recording. Extra owners are explicit.
+  // Preserve the two native lanes for app/SDK captures, independent of current filters.
+  // Metadata-only clients may report neither actor. Do not push recorded traffic
+  // offscreen to reserve empty lanes in front of the actual client.
   const actors = operations.filter(o => !o.serviceName).map((o) => o.origin).concat(exchanges.filter(x => !x.serviceName).map((x) => x.executor), operations.filter((o) => !o.serviceName && o.isHandler).map((o) => o.invocation?.caller)).filter(Boolean);
-  const owners = ['integrator', 'sdk'];
+  const nativeOwners = ['integrator', 'sdk'];
+  const owners = !actors.length || actors.some(actor => nativeOwners.includes(ownerOf(actor)))
+    ? [...nativeOwners] : [];
   for (const actor of actors) if (!owners.includes(ownerOf(actor))) owners.push(ownerOf(actor));
   const lanes = [], ownerGroups = []; let nextX = 16;
   for (const owner of owners) {

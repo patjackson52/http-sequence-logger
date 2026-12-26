@@ -169,3 +169,14 @@ test('layout: same-owner local calls loop and nested handler depth follows expli
   const wait = layout.waitSegments.find((w) => w.entityId === nested.id);
   assert.equal(wait.callerId, outer.id);
 });
+
+test('layout: a metadata-only client starts on its own lane beside the first destination', () => {
+  const session = fixture('viewer-three-origin');
+  session.operations = [];
+  for (const exchange of session.exchanges) exchange.executor = {owner: 'unknown', component: 'HTTP client'};
+  const layout = layoutSequence(session, {laneWidth: 119});
+  assert.deepEqual(layout.ownerGroups.map(group => group.owner), ['unknown']);
+  assert.equal(layout.lanes[1].kind, 'server');
+  assert.ok(layout.lanes[1].x < 390);
+  assert.equal(layout.arrows.find(arrow => arrow.kind === 'request').x1, layout.lanes[0].x);
+});

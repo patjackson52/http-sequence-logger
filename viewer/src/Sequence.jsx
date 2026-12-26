@@ -227,18 +227,20 @@ export default function Sequence({
             <span>{lane.sub || 'No components recorded'}</span>
           </div>
         ))}
-        {layout.ownerGroups.map((group) => (
-          <button
-            key={group.owner}
-            className="nll-seq-owner-toggle"
-            style={{ left: group.x + 4, width: group.width - 8 }}
-            onClick={() => onToggleOwner?.(group.owner)}
-            aria-expanded={group.expanded}
-            aria-label={`${group.expanded ? 'Collapse' : 'Expand'} ${group.label} components`}
-          >
-            {group.expanded ? '−' : '+'} {group.expanded ? `${group.label} components` : 'components'}
-          </button>
-        ))}
+        {layout.ownerGroups
+          .filter((group) => group.components.length > 0)
+          .map((group) => (
+            <button
+              key={group.owner}
+              className="nll-seq-owner-toggle"
+              style={{ left: group.x + 4, width: group.width - 8 }}
+              onClick={() => onToggleOwner?.(group.owner)}
+              aria-expanded={group.expanded}
+              aria-label={`${group.expanded ? 'Collapse' : 'Expand'} ${group.label} components`}
+            >
+              {group.expanded ? '−' : '+'} {group.expanded ? `${group.label} components` : 'components'}
+            </button>
+          ))}
       </div>
       <div className="nll-seq-canvas" style={{ width: layout.width, height: layout.height }}>
         <svg
