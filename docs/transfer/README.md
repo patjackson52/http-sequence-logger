@@ -2,7 +2,7 @@
 
 Start one collector with `npm start`. It discovers participating debug apps on all authorized Android devices and booted iOS simulators, accepts paired native uploads and browser relay traffic, and shows **Devices and environments → Apps → Sessions**. Device and package arguments are optional filters. Apps must initialize the debug bootstrap and publish the current private descriptor; arbitrary applications are not instrumented automatically.
 
-The supported contracts are event schema **1.2** and transfer/configuration **2**. Use Node **24.13.x** and a new collector directory, defaulting to `artifacts/collector-v2`. Existing state is not migrated or adopted. Unsupported directories are rejected and left untouched.
+The supported contracts are event schema **1.3** and transfer/configuration **2**. Use Node **24.13.x** and a new collector directory, defaulting to `artifacts/collector-v2`. Existing state is not migrated or adopted. Unsupported directories are rejected and left untouched.
 
 | Platform | Setup | Collection and recovery |
 | --- | --- | --- |
@@ -20,4 +20,4 @@ The viewer queries source and session summaries independently of selected-sessio
 
 Use the private active manifest for the default collector. A second collector needs an explicit directory/port and selection; it cannot silently replace the active owner. Pairing and state files contain credentials and belong outside public frontend roots and source control. Share sanitized NDJSON, rather than private state.
 
-Follow the [integration entry point](../integration/README.md), [transport map](../integration/TRANSPORT.md), [protocol](PROTOCOL.md), and platform guides for API examples. The [implementation plan](../design/REALTIME-MULTIPLATFORM-PLAN.md) records execution boundaries and acceptance gates. Historical evidence in the older verification document does not establish current-contract or physical-device coverage.
+See the [integration guide](../integration/README.md), [transport map](../integration/TRANSPORT.md), [protocol](PROTOCOL.md) and [end-to-end checks](../../E2E.md).

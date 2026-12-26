@@ -182,7 +182,7 @@ It compiles Debug/Release using the documented source imports, tests no-op busin
 Then verify the actual host:
 
 1. Build and run a real debug flow, including a handler making a request and returning to SDK control. Confirm the documented device file exists and contains no credentials.
-2. Retrieve it through the chosen transfer/export path and run `node validate.mjs /absolute/path/capture.ndjson` from this checkout. See [schema and format authority](SPECS.md); do not change emitted JSON to match an obsolete design mockup.
+2. Retrieve it through the chosen transfer/export path and run `node validate.mjs /absolute/path/capture.ndjson` from this checkout. See [schema and format authority](REFERENCE.md); do not change emitted JSON to match an obsolete design mockup.
 3. Open it in the viewer. Check the selected session/recording, domains, operation/handler nesting and return, status/error, timing, redaction and inspector details. Verify a timeout/cancellation or incomplete observation without turning it into a fabricated HTTP status.
 4. Build every shipping variant. Run the host's equivalent of `:app:dependencies --configuration releaseRuntimeClasspath`; there must be no recorder module or recorder-only dependency. Adapt names for flavors/custom build types.
 5. Apply [the paired R8 discard assertions and binary audit](../../android/RELEASE.md) to actual shipping APKs, including APKs produced from the app bundle. Keep an unminified production-code fixture when feasible to demonstrate exclusion without optimizer assistance. Debug recorder classes are the positive control; production has no recorder code, pairing UI, capture resources, or development network exceptions.

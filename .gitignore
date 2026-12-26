@@ -11,3 +11,9 @@ viewer/dist/
 
 web-sample/dist/
 web-sample/dist-debug/
+
+# Local plans, drafts and design exports
+/docs/plans/
+/docs/specs/
+/docs/superpowers/
+/docs/design/claude-export/

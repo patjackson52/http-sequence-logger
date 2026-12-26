@@ -26,7 +26,7 @@ Exit 0 means all assertions passed; failures exit nonzero.
 Writes ignored screenshots, JSON exports and evidence.json under artifacts/comparison.
 COMPARISON_ARTIFACTS overrides that output directory; WEB_TEST_CHANNEL overrides
 the installed browser channel (default chrome). Help creates no artifacts/services.
-Guide: docs/design/SESSION-COMPARISON-VERIFICATION.md`);
+Guide: viewer/README.md#compare-two-sessions`);
   process.exit(0);
 }
 

@@ -1,4 +1,6 @@
-# Real browser captures
+# Historical browser captures
+
+These schema 1.2 recordings are retained for compatibility tests and prior evidence. The current viewer and collector require schema 1.3. Use [current examples](../../examples/) for playback or [capture a new session](../../E2E.md). Preserve the original version on archived recordings.
 
 These are sanitized NDJSON exported by the runnable [web sample](../../web-sample/) in isolated headless Google Chrome. The servers are actual loopback HTTP fixture processes with demonstration data, not mock Fetch/XHR implementations and not a real identity provider. No live user credentials are involved.
 
@@ -6,7 +8,7 @@ These are sanitized NDJSON exported by the runnable [web sample](../../web-sampl
 - [browser-multi-session.ndjson](browser-multi-session.ndjson): the auth flow plus boundary checks; 63 events, 11 requests, 2 sessions. Includes native AbortError, opaque response and explicitly stopped unread-body observation. The 2 unknown outcomes are intentional.
 - [manifest.json](manifest.json): browser version, observed UTC date, validated summaries and exercised checks.
 
-Reproduce from the repository root with installed Google Chrome:
+To exercise the current browser implementation, run the following from the repository root with Google Chrome installed.
 
 ```sh
 npm ci

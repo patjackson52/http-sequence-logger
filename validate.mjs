@@ -16,7 +16,7 @@ Exit codes: 0 no detected contradictions (inspect warnings for missing data),
             1 invalid capture or unreadable file, 2 missing input.
 Summaries/warnings go to stdout; validation and I/O errors go to stderr.
 Validation does not establish capture completeness or remove secrets.
-Guide: docs/integration/SPECS.md; comparison CLI: sequence-diff/README.md
+Guide: docs/integration/REFERENCE.md; comparison CLI: sequence-diff/README.md
 `;
 
 if (import.meta.main) {

@@ -26,7 +26,7 @@ sequenceDiagram
 
 This is a conceptual diagram. Individual HTTP exchanges and durations come from imported records, never from this illustration. The later receipt request to httpbin is omitted here for clarity.
 
-## Format 1.1
+## Handler events in schema 1.3
 
 Existing `operation.started` / `operation.ended` events represent the call; there is no fake HTTP event or separate duplicate span. `span_id` identifies this particular invocation, including repeated calls to the same handler. The start contains:
 
@@ -89,9 +89,9 @@ val task = session.invokeHandler(
 
 For manually managed observation use `Session.startHandler(...)` and the returned handle's `returned()`, `threw(error)`, `cancelled(error?)`, or `stopObservation(reason)`. Exactly one terminal event is retained. A method scope ending due to recording shutdown emits observation-stopped rather than an invented return. Calls made after recording has ended can still execute application code; no new records are written.
 
-The Kotlin helper uses **synchronous** dispatch. The browser SDK adds **awaited** dispatch in format 1.2 through `invokeAsyncHandler`: it invokes once and awaits the returned value, recording fulfillment/rejection with the original resolved value or rejected object. It returns a wrapper Promise, so Promise identity is not preserved by this explicitly async helper. The synchronous helper retains immediate Promise identity and does not extend the invocation to settlement. The caller stays open while awaiting, but other JavaScript can run. Neither API implements ambient async context propagation or generic suspend/resume tracking. Pass the provided immutable context to nested requests explicitly.
+The Kotlin helper uses **synchronous** dispatch. The browser SDK supports **awaited** dispatch through `invokeAsyncHandler`. It invokes the handler once, observes fulfillment or rejection and forwards the original value or error. It returns a wrapper Promise, so Promise identity is not preserved by this explicitly async helper. The synchronous helper retains immediate Promise identity and does not extend the invocation to settlement. The caller stays open while awaiting, but other JavaScript can run. Neither API implements ambient async context propagation or generic suspend/resume tracking. Pass the provided immutable context to nested requests explicitly.
 
-## GUI requirements
+## Reading a handler in the viewer
 
 - Keep local **App code** and **SDK** participants distinct, in addition to dynamically discovered server-origin lanes. Label components/methods within those roles, with optional component expansion. A handler with no HTTP still renders both its call and return.
 - Draw a local call arrow from `invocation.caller` to `origin` at handler start. Label the handler name and distinguish the arrow from HTTP traffic.
@@ -106,8 +106,7 @@ The Kotlin helper uses **synchronous** dispatch. The browser SDK adds **awaited*
 
 - [Live successful capture](samples/live/successful-sign-in.ndjson): handler calls JSONPlaceholder, returns, then `DemoAuthSdk.acceptTask` executes.
 - [Handler with HTTP](examples/handler-http.ndjson), [no HTTP](examples/handler-no-http.ndjson), [throw caught by SDK](examples/handler-throw.ndjson), [cancellation](examples/handler-cancelled.ndjson), [stopped observation](examples/handler-stopped.ndjson), [missing end](examples/handler-interrupted.ndjson): deterministic fixtures.
-- [Claude design-spec update prompt](docs/claude-handler-design-prompt.md): ready to paste into the design task. The implemented [web sequence viewer](viewer/README.md) supports these boundaries and awaited browser handlers.
 
 ## Browser implementation
 
-Read [browser integration](docs/integration/WEB.md) for the implemented JS/TypeScript API. The runnable [browser sample](web-sample/) demonstrates SDK Fetch → awaited integrator XHR handler → SDK Fetch with token-expiry recovery across two local origins. The shared viewer labels awaited call/settlement distinctly from synchronous return/throw and renders both old and new recordings.
+Read [browser integration](docs/integration/WEB.md) for the implemented JS/TypeScript API. The runnable [browser sample](web-sample/) demonstrates SDK Fetch → awaited integrator XHR handler → SDK Fetch with token-expiry recovery across two local origins. The shared viewer labels awaited call/settlement distinctly from synchronous return/throw for schema 1.3 recordings.

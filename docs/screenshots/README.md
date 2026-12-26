@@ -1,19 +1,29 @@
-# Desktop viewer screenshots
+# Viewer screenshots
 
-These PNGs are actual 1440 × 1000 desktop captures of the repository viewer in Google Chrome, with local fonts loaded. No diagram data, labels, or UI styling was replaced for the screenshots. The root README uses relative Markdown image links so GitHub can render the committed files without an external image host.
+These Chrome screenshots use synthetic schema 1.3 examples. Open the linked files in the [viewer](../../viewer/README.md) to explore the same sessions.
 
-| Screenshot | Capture / selected view |
+| Desktop · 1440 × 1000 | What to look for |
 | --- | --- |
-| [Multi-server sign-in](desktop-multi-server.png) | [Real Android sessions](../../samples/live/multi-session.ndjson), successful sign-in selected |
-| [Awaited handler](desktop-awaited-handler.png) | [Real browser auth sample](../../samples/web/browser-auth-recovery.ndjson), app handler invocation inspector |
-| [HTTP retry](desktop-retry.png) | [Synthetic retry fixture](../../examples/retry.ndjson), HTTP 503 response inspector |
-| [Body timeout](desktop-body-timeout.png) | [Synthetic read-timeout fixture](../../examples/stream-read-timeout.ndjson), response inspector |
+| [Session navigator](desktop-multi-server.png) | Open [multi-session](../../examples/multi-session.ndjson) and select **multi-android**. Each of the six origins has its own lane. |
+| [Local handler](desktop-handler.png) | In [handler-http](../../examples/handler-http.ndjson), select **loadTask**. The SDK calls an app handler that makes a nested request. |
+| [Retry](desktop-retry.png) | Select the first request in [retry](../../examples/retry.ndjson). **Response** shows HTTP 503. The second request succeeds. |
+| [Body timeout](desktop-body-timeout.png) | In [stream-read-timeout](../../examples/stream-read-timeout.ndjson), the headers arrived with HTTP 200 before the body timed out. |
+| [Aligned sequences](desktop-comparison.png) | Import [retry](../../examples/retry.ndjson) and [success](../../examples/success.ndjson). Open **retry**, then choose **Compare with…** and **success**. Only the primary session retried. |
 
-Refresh from the repository root with Node 22.12+ and Google Chrome installed:
+## Phone · 390 × 844
+
+Open [viewer-three-origin](../../examples/viewer-three-origin.ndjson). Pan across the diagram to see the other origins. Select `POST /sdk/0` and open **Response**. **Back** returns to the sequence.
+
+[<img alt="Phone sequence with HTTP exchanges and a local call" src="phone-sequence.png" width="280">](phone-sequence.png)
+[<img alt="Response inspector for the selected request" src="phone-inspector.png" width="280">](phone-inspector.png)
+
+## Refresh
+
+From the repository root with Node 24.13.x and Chrome installed, run
 
 ```sh
 npm ci
 node scripts/capture-readme-screenshots.mjs
 ```
 
-The script builds the viewer, serves it on an available loopback port, launches an isolated browser profile, imports committed captures, selects the displayed scenarios, and writes these four images. It closes the browser/server afterward and does not use the user's signed-in browser session. Inspect each PNG before committing a refresh. `WEB_TEST_CHANNEL` can select another installed Playwright Chromium channel.
+The script builds the viewer and opens the examples on a loopback server in an isolated browser profile. Set `WEB_TEST_CHANNEL` to use another installed Playwright Chromium channel. Inspect every image for readability and sensitive data before committing.

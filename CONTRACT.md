@@ -2,7 +2,7 @@
 
 This document and [event.schema.json](schema/event.schema.json) define a project-specific JSON format. It uses distributed tracing identities but **is not OTLP JSON or HAR**. Future adapters may export those formats with documented loss of custom capture details.
 
-The words **must**, **should**, and **may** distinguish requirements, recommendations, and options within this proposed contract. A Kotlin recorder and Android sample are validated against it; see [E2E.md](E2E.md).
+The words **must**, **should**, and **may** distinguish requirements, recommendations, and options within this proposed contract. See the [end-to-end verification guide](https://github.com/patjackson52/http-sequence-logger/blob/main/E2E.md) for capture and playback checks.
 
 ## Scope and structure
 
@@ -43,7 +43,7 @@ On normal close, stop accepting new operations, complete or explicitly stop pend
 
 `context` contains a nonzero 32-character lowercase hexadecimal `trace_id`, a nonzero 16-character lowercase hexadecimal `span_id`, a nullable `parent_span_id`, and `parent_scope` (`none`, `local`, `remote`). A root has `none` and a null parent. Every observation of one span retains identical context and recording identity.
 
-One session may contain several independent root operations/traces. A method operation becomes a timed client component block. An HTTP request can be a child span or a root span when the customer does not instrument methods. `Session.startRequest` supplies context and identities automatically; see [manual logging](MANUAL-LOGGING.md). Each explicitly observed retry/redirect gets a new sibling HTTP span; `attempt.previous_span_id` links attempts without falsely nesting one retry inside another.
+One session may contain several independent root operations/traces. A method operation becomes a timed client component block. An HTTP request can be a child span or a root span when the customer does not instrument methods. `Session.startRequest` supplies context and identities automatically; see [manual logging](https://github.com/patjackson52/http-sequence-logger/blob/main/MANUAL-LOGGING.md). Each explicitly observed retry/redirect gets a new sibling HTTP span; `attempt.previous_span_id` links attempts without falsely nesting one retry inside another.
 
 `operation.started` includes a name and `origin` with owner, component, and nullable method. Owners are `integrator`, `sdk`, `system`, or `unknown`. Do not infer SDK ownership solely from the destination hostname.
 
@@ -59,9 +59,9 @@ A handler's `operation.ended` must include `data.completion`: `returned` with ou
 
 These completion fields belong only to handler spans. Generic method operations retain their original start/end shape. HTTP calls inside the handler use its context as parent and preserve the actual integrator executor. Their lifetimes remain independent and may extend beyond handler return. For the implemented synchronous handoff, a known caller must still be active at invocation and cannot end before the handler's known exit. The viewer represents the caller waiting for this invocation without claiming all SDK threads are paused.
 
-The Kotlin `invokeHandler` helper records entry/exit around actual customer code. It forwards the identical return object or exception, captures no arguments/return payloads, and runs user code outside the recorder lock. For manual integration, `startHandler` exposes a first-terminal-wins handle. Version 1.2 adds `dispatch: awaited` for an explicitly awaited handler: the terminal boundary records fulfillment (`returned`) or rejection (`threw`) of the awaited value. The viewer calls these resolved/rejected. The caller must remain active until this settlement. This does not claim a blocked thread, implicit context propagation, or suspension/resumption events. A synchronous handler that returns a Promise still ends at its immediate return. General asynchronous enqueue/continuation tracing remains future work.
+The Kotlin `invokeHandler` helper records entry/exit around actual customer code. It forwards the identical return object or exception, captures no arguments/return payloads, and runs user code outside the recorder lock. For manual integration, `startHandler` exposes a first-terminal-wins handle. For a handler with `dispatch: awaited`, the terminal boundary records fulfillment (`returned`) or rejection (`threw`) of the awaited value. The viewer calls these resolved/rejected. The caller must remain active until this settlement. This does not claim a blocked thread, implicit context propagation, or suspension/resumption events. A synchronous handler that returns a Promise still ends at its immediate return. General asynchronous enqueue/continuation tracing remains future work.
 
-All events use schema version 1.3. Earlier schema versions are rejected; older capture files are left untouched and are not imported into the new collector. [Handler tracing](HANDLER-TRACING.md) defines the API, rendering requirements, and fixtures. Summary `handler_calls`, `unfinished_handler_calls`, and `unknown_handler_outcomes` are separate from HTTP counters.
+All events use schema version 1.3. Earlier schema versions are rejected; older capture files are left untouched and are not imported into the new collector. [Handler tracing](https://github.com/patjackson52/http-sequence-logger/blob/main/HANDLER-TRACING.md) defines the API, rendering requirements, and fixtures. Summary `handler_calls`, `unfinished_handler_calls`, and `unknown_handler_outcomes` are separate from HTTP counters.
 
 ## Event vocabulary
 

@@ -5,7 +5,9 @@ description: Integrate HTTP Sequence Logger client and server capture, collect r
 
 # HTTP Sequence Logger integration
 
-Read the pinned checkout's `AGENTS.md` and choose its task route. Actual public APIs and tests are authoritative; design archives can contain unimplemented sketches. Pin source revisions and preserve host-specific patches when updating vendored copies.
+Read the pinned checkout's `AGENTS.md` and choose its task route. Use `docs/integration/REFERENCE.md` for callable APIs and event validation. Pin exact source revisions and keep host integration code separate from upstream files.
+
+For file inspection use `viewer/README.md`. Start with `examples/retry.ndjson` and check the terminal outcome separately from HTTP status. For embedding, use the typed `viewer/src/embedded.mjs` entry point and `viewer/embedded.json`. For CLI comparisons, follow `sequence-diff/README.md` and preserve the exported matching profile. Refresh screenshots with the recipe in `docs/screenshots/README.md`.
 
 For servers, read `docs/integration/SERVER.md`. For existing raw logs and custom collection, read `docs/integration/ADAPTERS.md` and `collector/README.md`. For client entry points, use the Android, iOS or web integration guide. Invoke desktop commands from the logger checkout, using its supported Node version.
 

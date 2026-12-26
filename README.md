@@ -2,7 +2,7 @@
 
 Current **1.3** capture format and **version 2** source-aware transfer for mobile, browser and server development SDKs. Includes Kotlin Android and browser recorders with auth samples, a Swift transfer package and manually instrumented iOS demo, a local desktop collector, and an interactive web sequence viewer.
 
-Repository: [patjackson52/http-sequence-logger](https://github.com/patjackson52/http-sequence-logger) · [MIT license](LICENSE).
+Repository: [patjackson52/http-sequence-logger](https://github.com/patjackson52/http-sequence-logger) · [Wiki quick start](https://github.com/patjackson52/http-sequence-logger/wiki) · [Screenshots](docs/screenshots/README.md) · [MIT license](LICENSE).
 
 Shipyard project **P-11** manages this repository. The Android sample's separate
 `dev.networklog.sample.dev` install slot publishes through Shipyard Deploy;
@@ -10,48 +10,21 @@ see [onboarding, build and publication commands](docs/integration/SHIPYARD.md).
 
 Compare sessions through the viewer's **Compare with…** workflow or the [standalone sequence diff module and CLI](sequence-diff/README.md). Both use the same engine. The [viewer guide](viewer/README.md#compare-two-sessions) covers all three production layouts, paired inspection, explicit matching, frozen collector snapshots and reproducible exports.
 
-## FOR AGENTS
+## Explore the viewer
 
-Start with **[AGENTS.md — task routes and agent directions](AGENTS.md)**. Read only the route needed:
+Run `npm ci` and `npm run viewer` with Node 24.13.x. Import [retry.ndjson](examples/retry.ndjson), open the session and select the first request. **Response** shows why it failed. The second request completes successfully.
 
-| Agent task | Entry point |
-| --- | --- |
-| Integrate SDK capture/transfer into an existing client | [Integration guide](docs/integration/README.md), then Android, iOS or web guide and its callable API index |
-| Integrate server capture or raw logs | [Server integration](docs/integration/SERVER.md) and [collection/parsing adapters](docs/integration/ADAPTERS.md) |
-| Start/diagnose collector or retrieve logs | [Collector guide](collector/README.md) and `npm run collector -- --help` |
-| Compare captures in a script/CI/agent | [Diff module/CLI](sequence-diff/README.md) and `npm run diff:sequence -- --help` |
-| Inspect captures or compare sessions visually | [Viewer guide](viewer/README.md) |
+[![HTTP 503 followed by a successful retry, with the first response selected](docs/screenshots/desktop-retry.png)](docs/screenshots/desktop-retry.png)
 
-The integration guides identify implemented APIs, formats, locations, connection commands and shipping-build boundaries. The [full client-integration agent prompt](docs/integration/AGENT-PROMPT.md) supplies more detail. The prompt below is for agents working in an app repository; collection/comparison tasks can use their direct routes above.
+Use **List** to follow event order or **HTTP requests** for the source transcript. On a phone, pan across the [sequence](docs/screenshots/phone-sequence.png) and tap an exchange to open its [inspector](docs/screenshots/phone-inspector.png). Import [success.ndjson](examples/success.ndjson) as well to [compare the two sessions](docs/screenshots/desktop-comparison.png).
 
-**Copy and paste this into your coding agent while it is working in your app's repository:**
+[All screenshots and examples](docs/screenshots/README.md) · [Viewer controls](viewer/README.md) · [Embed the viewer](viewer/README.md#embedding-a-recorded-capture)
 
-```text
-Integrate https://github.com/patjackson52/http-sequence-logger into this app's
-development builds and connect real captures to its local sequence viewer.
+## For agents
 
-Read the logger repository's AGENTS.md and docs/integration/README.md, then the
-relevant platform guide, docs/integration/TRANSPORT.md and
-docs/integration/SPECS.md. Inspect this app, infer its
-platform and HTTP clients, and pin the source revision. Support existing/custom
-HTTP clients, manual observations and SDK → app handler → SDK tracing. Production
-should retain only the small logging abstraction/no-op; exclude recorder and
-transfer implementations and their dependencies/resources.
-
-Use the documented automatic streaming setup for our app and open
-http://127.0.0.1:4319/ without a token URL. For Android, target our actual debug
-application ID; the android:live command installs the repository sample. Follow
-the iOS debug bootstrap and browser relay/continuous delivery instructions.
-The iOS package transfers sanitized events; implement an app-owned capture adapter
-if needed.
-
-Exercise a real app flow, validate its sanitized NDJSON, inspect the live diagram,
-check reconnect recovery and audit our shipping build. Document the source
-revision, exact log locations, start/reconnect/export commands and verification
-results. Ask only for missing information that blocks the work.
-```
-
-To try the repository sample before integrating an app, use the quick start below.
+Start with [AGENTS.md](AGENTS.md) for the task guides, API boundaries and checks.
+For an existing client app, use the [integration prompt](docs/integration/AGENT-PROMPT.md)
+and [API reference](docs/integration/REFERENCE.md). For server logs, see [server integration](docs/integration/SERVER.md) and [adapters](docs/integration/ADAPTERS.md).
 
 ## Stream logs into the viewer
 
@@ -92,36 +65,6 @@ The collector retains captures in `artifacts/collector-v2/capture.sqlite`; **Sav
 
 Server contexts emit structured JSON through existing application logging. Configure bounded local journal or authenticated Cloudflare retained-log collection separately from canonical/mapping/custom parsing. Select a client session and use **Refresh related logs** to query matching trace IDs, track status and cancel. The viewer connects remote spans across independent recordings and preserves original provenance. [Server setup](docs/integration/SERVER.md) · [Adapters](docs/integration/ADAPTERS.md) · [Reusable integration skill](skills/http-sequence-logger/SKILL.md).
 
-## Desktop viewer examples
-
-Actual desktop captures of the viewer, using the included sanitized logs. Each server origin has its own lane; selecting a request or local invocation opens its details. Click an image to view it at full size.
-
-### Multi-server sign-in and session navigation
-
-This historical Android capture shows app and SDK calls across three server origins; its older schema is retained as prior evidence. The sidebar keeps successful and recovered sign-in sessions together. [Source capture](samples/live/multi-session.ndjson).
-
-[![Desktop sequence viewer showing Android sign-in, app and SDK lanes, three server origins, and multiple sessions](docs/screenshots/desktop-multi-server.png)](docs/screenshots/desktop-multi-server.png)
-
-### SDK → app callback → SDK
-
-The SDK awaits an app-owned handler that makes an HTTP request. The diagram shows the handoff and settlement; the inspector identifies the caller, callee and awaited dispatch. [Source capture](samples/web/browser-auth-recovery.ndjson).
-
-[![Desktop viewer showing an awaited SDK-to-app handler with a nested HTTP request and the invocation inspector](docs/screenshots/desktop-awaited-handler.png)](docs/screenshots/desktop-awaited-handler.png)
-
-### HTTP failure followed by retry
-
-A 503 response and a successful retry remain separate exchanges. The response inspector exposes status, headers and the captured error payload. This is a synthetic contract fixture. [Source capture](examples/retry.ndjson).
-
-[![Desktop viewer showing an HTTP 503 failure followed by a successful retry, with response details open](docs/screenshots/desktop-retry.png)](docs/screenshots/desktop-retry.png)
-
-### Headers received, body read fails
-
-HTTP 200 headers do not establish successful completion: a later body-read timeout is visible in the sequence and inspector. This is a synthetic contract fixture. [Source capture](examples/stream-read-timeout.ndjson).
-
-[![Desktop viewer distinguishing HTTP 200 headers from a later body-read timeout, with terminal error details](docs/screenshots/desktop-body-timeout.png)](docs/screenshots/desktop-body-timeout.png)
-
-[Screenshot sources and refresh command](docs/screenshots/README.md) · [Viewer controls](viewer/README.md)
-
 ## Run the browser sample
 
 ```sh
@@ -131,7 +74,7 @@ npm run web:sample
 
 Open `http://127.0.0.1:4180`. The simulated auth flow uses two local servers, a small SDK, Fetch, and an SDK-awaited app handler making an XHR request. It includes expected token expiry and refresh; no account is needed. A separate action exercises two public APIs. Export NDJSON from the development panel, or start the collector for automatic foreground delivery through its same-origin relay.
 
-The [browser SDK](web-sdk/README.md) includes manual customer-client recording, bounded memory/IndexedDB storage, redaction and a small production no-op entry. [Existing frontend integration](docs/integration/WEB.md) explains source installation, build aliases, log locations and delivery. Run `npm run check:web-types` and `npm run check:web-release` for typed consumer and shipping isolation checks. [Real browser captures](samples/web/README.md) · [Browser design](docs/web/PLAN.md) · [Review/evidence](docs/web/REVIEW.md).
+The [browser SDK](web-sdk/README.md) includes manual customer-client recording, bounded memory/IndexedDB storage, redaction and a small production no-op entry. [Existing frontend integration](docs/integration/WEB.md) explains source installation, build aliases, log locations and delivery. Run `npm run check:web-types` and `npm run check:web-release` for typed consumer and shipping isolation checks. [Historical browser captures](samples/web/README.md).
 
 ## Run the Android sample
 
@@ -140,18 +83,15 @@ See [Android setup and integration](android/README.md). The MIT-licensed sample 
 - [Historical schema-1.2 native captures](samples/realtime/README.md): Android emulator and iOS simulator delivery evidence.
 - Historical Android schema-1.1 captures: [success](samples/live/successful-sign-in.ndjson), [recovery](samples/live/recovered-sign-in.ndjson), [both sessions](samples/live/multi-session.ndjson). These preserve previous evidence and are unsupported by the current importer/collector.
 - [End-to-end verification](E2E.md).
-- [Native captures delivered through the collector](samples/transfer/README.md): Android recovery and iOS HTTP/TLS/offline recovery.
+- [Historical native captures delivered through the collector](samples/transfer/README.md): Android recovery and iOS HTTP/TLS/offline recovery.
 - [SDK → app handler → SDK tracing](HANDLER-TRACING.md): local calls, nested HTTP, explicit return/throw/cancel, and incomplete observation.
-- [Claude design-spec update prompt](docs/claude-handler-design-prompt.md).
 
-## Start here
+## API and capture format
 
 - [Contract](CONTRACT.md): event semantics, identity, timing, capture fidelity, and importer behavior.
 - [Standalone JSON Schema](schema/event.schema.json): JSON Schema 2020-12 for one event/NDJSON line.
 - [Adapter contract](ADAPTERS.md): native wrappers and the client-independent recording API.
 - [Customer manual logging](MANUAL-LOGGING.md): required public API, defaults, and Kotlin/Swift integration sketches.
-- [Correctness review](REVIEW.md): network, Android, and iOS findings, fixes, and remaining native verification.
-- [Production isolation review](docs/RELEASE-REVIEW.md): multi-agent findings and native/build verification.
 - [Debug-only Kotlin integration](android/RELEASE.md): small production API, manual logging, R8/ProGuard rules, and binary audits.
 - [Example manifest](examples/manifest.json): scenarios, descriptions, and expected summaries.
 - [Multi-session capture](examples/multi-session.ndjson): 14 requests, six origins, two sessions, three recording periods.
@@ -212,8 +152,4 @@ npm test
 
 The tests check generated-file reproducibility, all reference examples, import recovery, and rejection of contradictory records. Modify the authoring sources and regenerate; do not edit generated files independently.
 
-Version `1.1` introduced synchronous handler calls and returns; current `1.3` adds browser producers and explicitly awaited handler settlement. Historical recordings retain their original bytes as evidence, but current tools accept only schema `1.3`. SDKs are source-integrated development prototypes, not published production releases. Dependencies and lockfile are scoped to this repository, independent of the surrounding application.
-
-## Interactive viewer
-
-Use [the streaming quick start](#stream-logs-into-the-viewer) for live captures at port `4319`. For file import only, run `npm ci && npm run viewer`, then open [the file viewer](http://127.0.0.1:4173). Import NDJSON or open a bundled sample to inspect HTTP exchanges and SDK/app handler calls. **Download SVG** saves the current sequence for sharing or documentation, including lane headings, filters, collapsed methods and selection, with interactive controls omitted. **HTTP requests** shows the selected source’s session request file and downloads the same text as `.http` or `.rest`. **Compare with…** selects a secondary imported/retained session; all three layouts share paired inspection and explicit matching. See [viewer setup and controls](viewer/README.md), [comparison verification](docs/design/SESSION-COMPARISON-VERIFICATION.md), and [design history](docs/design/README.md).
+Schema `1.3` supports synchronous and explicitly awaited handlers. The viewer and collector accept only this schema. Keep historical recordings in their original format. SDKs are source-integrated development prototypes, not published production releases. Dependencies and lockfile are scoped to this repository, independent of the surrounding application.

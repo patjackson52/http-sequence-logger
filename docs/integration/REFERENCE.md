@@ -23,7 +23,7 @@ Captures are **UTF-8 NDJSON**: one JSON event per line, newline-terminated by pr
 | Focused synthetic examples | [examples/manifest.json](../../examples/manifest.json), [manual-minimal](../../examples/manual-minimal.ndjson), [handler-http](../../examples/handler-http.ndjson), [stream-read-timeout](../../examples/stream-read-timeout.ndjson) |
 | Historical native capture evidence (older format) | [samples/live/manifest.json](../../samples/live/manifest.json), [transfer captures](../../samples/transfer/README.md) |
 | Earlier canonical platform capture evidence (schema 1.2) | [Android/iOS realtime captures](../../samples/realtime/README.md), [browser captures](../../samples/web/README.md); inspect each record's schema version |
-| GUI interpretation/design | [viewer/README.md](../../viewer/README.md), [design history](../design/README.md); design images do not define runtime APIs |
+| Viewer controls and embedded API | [Viewer guide](../../viewer/README.md), [typed file viewer](../../viewer/src/embedded.d.mts) and [source inventory](../../viewer/embedded.json) |
 
 The sole event schema is **1.3** for Android, iOS and web. Transfer/pairing uses **2** independently. Sequence documents and diff JSON each use their own schema **1.0**; they are not capture NDJSON or pairing files. Earlier captures/state are left untouched and rejected by current tools; there is no migration or compatibility parser. Handler dispatch can be synchronous or explicitly awaited. Proposed metrics, redirect, propagation or general Swift capture APIs are not necessarily implemented SDK APIs: inspect source and compiled consumer recipes.
 

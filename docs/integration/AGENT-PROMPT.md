@@ -8,7 +8,7 @@ Integrate https://github.com/patjackson52/http-sequence-logger into this applica
 Target app/platform: [Android, iOS, browser frontend, or a combination; application path if needed].
 Representative flow: [optional: an existing app → SDK → app handler flow].
 
-First inspect this app's repository instructions, build variants/targets, dependency conventions, HTTP clients, logging, redaction and backup/network policies. Read the logger repository's AGENTS.md and docs/integration/README.md, then only its relevant platform guide, docs/integration/TRANSPORT.md and docs/integration/SPECS.md. Pin and record the actual source revision used. Do not assume published Maven/npm artifacts or a root remote Swift package. Run logger npm/Node commands from that pinned checkout; host-app commands follow the host's own tooling.
+First inspect this app's repository instructions, build variants/targets, dependency conventions, HTTP clients, logging, redaction and backup/network policies. Read the logger repository's AGENTS.md and docs/integration/README.md, then only its relevant platform guide, docs/integration/TRANSPORT.md and docs/integration/REFERENCE.md. Pin and record the actual source revision used. Do not assume published Maven/npm artifacts or a root remote Swift package. Run logger npm/Node commands from that pinned checkout; host-app commands follow the host's own tooling.
 
 Plan the integration, then implement it through the app's existing networking hooks or the manual recording interface. Keep business requests, callbacks, cancellation and error handling unchanged. Track app vs SDK ownership, opaque session IDs, explicit method/handler context, and known metadata without inventing missing observations. Preserve custom HTTP-client support.
 

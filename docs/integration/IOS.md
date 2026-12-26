@@ -79,7 +79,7 @@ The lower-level `NDJSONTransferSink` remains available for already-sanitized lin
 
 ## 6. If an event producer is needed
 
-Use [SPECS.md](SPECS.md) to find the normative contract, standalone per-event JSON Schema, relationship validator, and handler fixtures. An app-owned URLSession/custom-client adapter must satisfy the following:
+Use [REFERENCE.md](REFERENCE.md) to find the normative contract, standalone per-event JSON Schema, relationship validator, and handler fixtures. An app-owned URLSession/custom-client adapter must satisfy the following:
 
 - Generate a recording ID for each continuous recording period; accept or generate the logging session ID, preserving its configured namespace. Reuse the caller's session ID intentionally, not as an event or span ID.
 - Serialize sequence allocation and monotonic timestamp sampling. Emit `session.started` as sequence 1 at monotonic 0. Use continuous elapsed time (for example `mach_continuous_time()` converted with its timebase), decimal strings for nanoseconds, and wall time only for the separate timestamp. Do not compare monotonic origins across recordings.

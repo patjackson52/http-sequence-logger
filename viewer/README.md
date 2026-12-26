@@ -9,6 +9,8 @@ Choose the route from the logger checkout after `npm ci` with Node 24.13.x:
 | Compare captures in a terminal, agent or CI | [Standalone diff CLI](../sequence-diff/README.md); `node sequence-diff/cli.mjs compare --help` |
 | Add capture/delivery to an existing app | [Platform integration routes](../docs/integration/README.md) |
 
+For a first example, open [retry.ndjson](../examples/retry.ndjson) and select the HTTP 503 exchange. The [screenshot guide](../docs/screenshots/README.md) shows how to inspect it on desktop and how to navigate the viewer on a phone.
+
 Run `npm start` from the contract repository. Open the collector's ordinary loopback URL. Reader credentials bootstrap automatically and stay separate from producer credentials.
 
 The sidebar (**Logs and sessions**) is one explorer. **Devices and environments** → Apps → Sessions lists enrolled sources, including apps with no events; it stays listed while live viewing is paused or a file is open, with **Resume live** in its header. Clicking a source or session while paused resumes live with that selection. Browser environments are origin-scoped local IDs, not verified physical devices. Native labels use actual package/bundle identifiers. Last-seen means recent presence is unknown; it does not complete a session.
@@ -79,9 +81,9 @@ New collector events offer **Recompute snapshots** while the cited result stays 
 
 **Export JSON** downloads the schema-defined diff. **Export snapshots** separately downloads the exact primary/secondary canonical documents for replay. Follow the [CLI replay recipe](../sequence-diff/README.md#replay-a-viewer-export) to extract both documents and the exported `diff.profile`; passing that profile with `--options` preserves explicit matches and rules. The viewer imports canonical NDJSON captures; extract the combined snapshot export into canonical session JSON for CLI input. **Copy finding** includes engine/profile, scope, matching basis, differences, uncertainty, snapshot boundaries and verified source references.
 
-Keyboard: Up/Down or j/k select visible pairs; Enter opens details; brackets navigate differences; Escape closes details or dialogs. Shortcuts leave text input alone and do not navigate an inert comparison behind an inspector overlay. Layout and inspector tabs support arrow keys. On narrow screens, **Controls and counts** exposes filters/rules/export, diagrams pan intentionally, and paired details use an overlay. Reduced motion uses static strong match outlines.
+Keyboard: Up/Down or j/k select visible pairs; Enter opens details; brackets navigate differences; Escape closes details or dialogs. Shortcuts leave text input alone and do not navigate an inert comparison behind an inspector overlay. Layout and inspector tabs support arrow keys. Use **Details** for snapshot and comparison metadata. On narrow screens, open **Controls** (shown as **Filtered** when active) for search, filters, rules and export. Pan across the lanes and open a pair to see details in an overlay. Reduced motion uses static strong match outlines.
 
-Run `npm run check:comparison` with installed Chrome for production-viewer and actual collector acceptance. [Verification](../docs/design/SESSION-COMPARISON-VERIFICATION.md) records scenarios and concrete limits.
+Run `npm run check:comparison` with Chrome installed to exercise the production viewer and collector. See [verification steps](../E2E.md) and the [paired example](../docs/screenshots/desktop-comparison.png).
 
 ## Embedding a recorded capture
 
